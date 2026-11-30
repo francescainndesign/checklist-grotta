@@ -302,6 +302,9 @@
   .ntf-opt.on span{color:#3a5ba8}
   .ntf-hour{font-size:13px;color:var(--tx-2);padding:2px 4px 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ntf-hour select{font:inherit;font-size:14px;font-weight:600;border:0.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--tx)}
+  .ag-tools{display:flex;flex-wrap:wrap;gap:8px}
+  .u-hour{margin-top:8px;font-size:13px;color:var(--tx-2);display:flex;align-items:center;gap:8px}
+  .u-hour select{font:inherit;font-size:13.5px;font-weight:600;border:0.5px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--card);color:var(--tx)}
   .csv-wrap{padding:4px 2px 20px}
   .csv-hint{font-size:13.5px;color:var(--tx-2);line-height:1.55;margin:6px 2px 14px}
   .csv-btn{display:inline-flex;align-items:center;gap:8px;background:#0f1722;color:#fff;border:0;border-radius:11px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer}
@@ -904,13 +907,13 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v93';
+const APP_VERSION='v94';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   room:'comune',bacFilter:'all',
   settore:null,edTurno:null,mentOpen:false,turnoView:null,turnoManage:false,turnoPick:false,turnoFilter:'',asgWeek:null,asgDraft:{},ctrlTurno:null,ctrlSpu:null,_turniErr:null,
-  composeTags:[],composePriv:false,editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',csvImport:null,csvBusy:false,
+  composeTags:[],composePriv:false,editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',csvImport:null,csvBusy:false,asgCsv:false,
   pendingFiles:[],pendFolder:null,pendVis:'room',pickMode:'library',sending:false,folder:null,
   accessFor:null,accVis:'all',accU:[],accR:[],accRm:[],pendUploadFiles:null,
   edArea:null,edPhase:null,moveOpen:null,moveArea:null,movePhase:null,
@@ -1472,13 +1475,12 @@ function assignView(){
      <div class="ag-wk">${wkLbl}</div>
      <button onclick="shiftWeek(7)" aria-label="Settimana successiva"><i class="ti ti-chevron-right"></i></button></div>`;
   const legend=`<div class="ag-legend"><span><i style="background:#2e7d5b"></i>Domenica</span><span><i style="background:#ffff00"></i>Lun–Gio</span><span><i style="background:#c00000"></i>Ven/Sab</span></div>`;
-  const copy=`<button class="ag-copy" onclick="copyPrevWeek()"><i class="ti ti-copy"></i> Copia settimana precedente</button>`;
+  const copy=`<div class="ag-tools"><button class="ag-copy" onclick="copyPrevWeek()"><i class="ti ti-copy"></i> Copia settimana precedente</button><button class="ag-copy" onclick="S.asgCsv=true;render()"><i class="ti ti-calendar-up"></i> Carica da CSV</button></div>`;
   const dirty=asgDirty(),pend=asgPending();
   const saveBar=`<div class="ag-save"><button onclick="cancelAsg()" ${dirty?'':'disabled'}>Annulla</button><button class="save" onclick="saveAsg()" ${dirty?'':'disabled'}>Salva${pend?' ('+pend+')':''}</button></div>`;
   return hdr('<i class="ti ti-calendar-cog"></i>Assegnazione turni','Settimana',wkLbl,'',
       `<button class="icon-btn" onclick="closeAsg()" aria-label="Chiudi"><i class="ti ti-x"></i></button>`)
-    +`<div class="pane"><div class="agwrap">${nav}${legend}${copy}${saveBar}<div class="aggrid">${head}${body}</div>
-      <div class="foot-note">Scegli il turno di ogni persona per ogni giorno. Le celle restano vuote finché non assegni.</div></div></div>`;
+    +`<div class="pane"><div class="agwrap">${S.asgCsv?`<button class="ag-copy" onclick="S.asgCsv=false;S.csvImport=null;render()"><i class="ti ti-chevron-left"></i> Torna alla griglia</button>${turniCsvPane()}`:`${nav}${legend}${copy}${saveBar}<div class="aggrid">${head}${body}</div><div class="foot-note">Scegli il turno di ogni persona per ogni giorno. Le celle restano vuote finché non assegni.</div>`}</div></div>`;
 }
 const asgVal=(ds,uid)=>{const k=ds+'|'+uid;return (S.asgDraft&&k in S.asgDraft)?S.asgDraft[k]:(ASG[k]||'');};
 const asgPending=()=>S.asgDraft?Object.keys(S.asgDraft).filter(k=>(S.asgDraft[k]||'')!==(ASG[k]||'')).length:0;
@@ -2448,7 +2450,7 @@ async function moveExtra(code,id,dir){let bid=null;const t=TRN[code];if(t)t.bloc
 const ADMIN_SEC={
   utenti:['Persone','ti-users'],ruoli:['Ruoli e poteri','ti-id-badge-2'],aree:['Checklist a turni','ti-clipboard-check'],
   fasi:['Fasi','ti-clock-hour-4'],servizio:['Giorni di servizio','ti-calendar-week'],
-  stanze:['Stanze private','ti-lock'],cartelle:['Cartelle archivio','ti-folder'],locale:['Locale','ti-building-store'],turnicsv:['Turni da CSV','ti-calendar-up']};
+  stanze:['Stanze private','ti-lock'],cartelle:['Cartelle archivio','ti-folder'],locale:['Locale','ti-building-store']};
 function toMinHHMM(s){if(!s||s.indexOf(':')<0)return null;const a=s.split(':');const h=parseInt(a[0],10),m=parseInt(a[1],10);if(isNaN(h)||isNaN(m))return null;return h*60+m;}
 function normName(s){return (s||'').trim().toLowerCase().replace(/\.+$/,'').replace(/\s+/g,' ');}
 function pickShiftCsv(){const el=document.getElementById('shiftCsvInput');if(el){el.value='';el.click();}}
@@ -2476,7 +2478,7 @@ function parseShiftCsv(txt){
   const asg=Object.keys(map).map(k=>{const i=k.indexOf('|');return {data:k.slice(0,i),user_id:k.slice(i+1),turno_codice:map[k]};});
   const prev=asg.slice(0,8).map(a=>({nm:(USERS.find(x=>x.id===a.user_id)||{}).nm||a.user_id,date:a.data,code:a.turno_codice}));
   S.csvImport={asg:asg,prev:prev,userIds:Object.keys(uids),unmatched:Object.keys(unmatched).sort(),matchedCount:Object.keys(matched).length,dates:Object.keys(dates).sort(),n:asg.length};
-  S.adminTab='turnicsv';render();
+  render();
 }
 async function doShiftImport(){
   const ci=S.csvImport;if(!ci||!ci.asg.length||S.csvBusy)return;
@@ -2517,8 +2519,7 @@ function adminHub(){
       {k:'stanze',ic:'ti-lock',t:'Stanze private',d:'Gruppi riservati della chat',n:priv+(priv===1?' stanza':' stanze')}]},
     {g:'Checklist e servizio',items:[
       {k:'aree',ic:'ti-clipboard-check',t:'Checklist a turni',d:'Turni, blocchi e voci per settore',n:turnoList().length+(turnoList().length===1?' turno':' turni')},
-      {k:'servizio',ic:'ti-calendar-week',t:'Giorni di servizio',d:'Aperto o chiuso e orari del locale'},
-      {k:'turnicsv',ic:'ti-calendar-up',t:'Turni da CSV',d:'Carica il CSV settimanale: orari per le notifiche'}]},
+      {k:'servizio',ic:'ti-calendar-week',t:'Giorni di servizio',d:'Aperto o chiuso e orari del locale'}]},
     {g:'Documenti',items:[
       {k:'cartelle',ic:'ti-folder',t:'Cartelle archivio',d:'Organizza i documenti e la visibilità',n:FOLDERS.length+(FOLDERS.length===1?' cartella':' cartelle')}]},
     {g:'Impostazioni',items:[
@@ -2536,7 +2537,7 @@ function adminView(){
     +`<div class="pane">${adminHub()}</div>`;
   const meta=ADMIN_SEC[t]||['Gestione','ti-settings'];
   const pane=t==='utenti'?usersPane():t==='ruoli'?rolesPane():t==='aree'?turniEditorPane()
-    :t==='servizio'?servizioPane():t==='stanze'?roomsPane():t==='cartelle'?foldersPane():t==='turnicsv'?turniCsvPane():localePane();
+    :t==='servizio'?servizioPane():t==='stanze'?roomsPane():t==='cartelle'?foldersPane():localePane();
   return hdr(`<i class="ti ${meta[1]}"></i>${esc(meta[0])}`,'Gestione','')
     +`<div class="pane"><button class="adm-back" onclick="S.adminTab='home';render()"><i class="ti ti-arrow-left"></i> Gestione</button>${pane}</div>`;
 }
@@ -2912,7 +2913,7 @@ async function delFolder(id){
 function userCardsHtml(){
   const q=(S.uq||'').trim().toLowerCase(),uset=S.uSettore||'';
   return USERS.filter(u=>(!uset||(u.settore||'sala')===uset)&&(!q||(u.nm||'').toLowerCase().includes(q))).map(u=>{
-    const rp=rolePowers(u.role);const nock=(u.powers||[]).includes('no_check');const na=(u.powers||[]).includes('notify_always');
+    const rp=rolePowers(u.role);const nock=(u.powers||[]).includes('no_check');const unm=u.notif_mode||'shift';const unh=(u.notif_hour==null?16:u.notif_hour);
     const pc=POWERS.map(([p,l])=>{const fr=rp.includes(p),on=fr||(u.powers||[]).includes(p);
       return `<span class="chip pow ${on?'on':''} ${fr?'locked':''}" ${fr?'':`onclick="togglePower('${u.id}','${p}')"`}>${l}${fr?' · ruolo':''}</span>`;}).join('');
     const rc=ROOMS.filter(r=>r.private).map(r=>{const on=RMEM.some(x=>x.room_id===r.id&&x.user_id===u.id);
@@ -2928,7 +2929,11 @@ function userCardsHtml(){
         <button class="prx" onclick="closeResetPin()">Annulla</button></div>`:''}
       <div class="u-lbl">Settore</div><div class="chips">${SETTORI.map(([k,l])=>`<span class="chip ${((u.settore||'sala')===k)?'on':''}" onclick="setUserSettore('${u.id}','${k}')">${l}</span>`).join('')}</div>
       <div class="u-lbl">Checklist</div><div class="chips"><span class="chip ${!nock?'on':''}" onclick="setNoCheck('${u.id}',false)">Vede</span><span class="chip ${nock?'on':''}" onclick="setNoCheck('${u.id}',true)">Non vede nessuna</span></div>
-      <div class="u-lbl">Notifiche</div><div class="chips"><span class="chip ${!na?'on':''}" onclick="setNotifyAlways('${u.id}',false)">Dalle 16</span><span class="chip ${na?'on':''}" onclick="setNotifyAlways('${u.id}',true)">Sempre</span></div>
+      <div class="u-lbl">Notifiche</div><div class="chips">
+        <span class="chip ${unm==='shift'?'on':''}" onclick="setUserNotifMode('${u.id}','shift')">Durante il turno</span>
+        <span class="chip ${unm==='hour'?'on':''}" onclick="setUserNotifMode('${u.id}','hour')">Da un orario</span>
+        <span class="chip ${unm==='always'?'on':''}" onclick="setUserNotifMode('${u.id}','always')">Sempre</span></div>
+      ${unm==='hour'?`<div class="u-hour">Dalle <select onchange="setUserNotifHour('${u.id}',this.value)">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===unh?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></div>`:''}
       <div class="u-lbl">Poteri</div><div class="chips">${pc}</div>
       <div class="u-lbl">Stanze private</div><div class="chips">${rc}</div></div>`;}).join('')
     ||'<div class="empty" style="grid-column:1/-1"><i class="ti ti-user-off"></i><b>Nessuna persona</b>Nessun risultato con questo filtro.</div>';
@@ -3002,6 +3007,8 @@ async function setNoCheck(uid,v){const u=USERS.find(x=>x.id===uid);if(!u)return;
   const has=(u.powers||[]).includes('no_check');if(v===has)return;
   u.powers=v?[...new Set([...(u.powers||[]),'no_check'])]:(u.powers||[]).filter(x=>x!=='no_check');renderKeepScroll();
   await db.from('app_users').update({powers:u.powers}).eq('id',uid);}
+async function setUserNotifMode(uid,m){const u=USERS.find(x=>x.id===uid);if(!u)return;u.notif_mode=m;if((u.powers||[]).includes('notify_always'))u.powers=(u.powers||[]).filter(x=>x!=='notify_always');renderKeepScroll();try{await db.from('app_users').update({notif_mode:m,powers:u.powers||[]}).eq('id',uid);}catch(e){}}
+async function setUserNotifHour(uid,h){const u=USERS.find(x=>x.id===uid);if(!u)return;h=parseInt(h,10)||0;u.notif_hour=h;renderKeepScroll();try{await db.from('app_users').update({notif_hour:h}).eq('id',uid);}catch(e){}}
 async function setNotifMode(m){if(!S.user)return;S.user.notif_mode=m;const u=USERS.find(x=>x.id===S.user.id);if(u)u.notif_mode=m;render();try{await db.from('app_users').update({notif_mode:m}).eq('id',S.user.id);}catch(e){}}
 async function setNotifHour(h){if(!S.user)return;h=parseInt(h,10)||0;S.user.notif_hour=h;const u=USERS.find(x=>x.id===S.user.id);if(u)u.notif_hour=h;render();try{await db.from('app_users').update({notif_hour:h}).eq('id',S.user.id);}catch(e){}}
 async function setNotifyAlways(uid,v){const u=USERS.find(x=>x.id===uid);if(!u)return;
