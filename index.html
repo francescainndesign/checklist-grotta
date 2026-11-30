@@ -285,6 +285,30 @@
   .bc-forme{margin-left:auto;font-size:10.5px;color:#185fa5;background:#e6f1fb;padding:2px 8px;border-radius:99px}
   .bc-tx{font-size:14.5px;line-height:1.6;margin-bottom:8px;white-space:pre-wrap;overflow-wrap:anywhere}
   .bc-tags{display:flex;gap:6px;flex-wrap:wrap}
+  .privbar{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:0 0 7px;border:0.5px solid var(--line);border-radius:10px;font-size:13px;color:var(--tx-2);cursor:pointer;background:var(--card);user-select:none}
+  .privbar.on{border-color:#2563eb;color:#2563eb;background:#eef3ff}
+  .privbar .pv-sw{margin-left:auto;width:34px;height:20px;border-radius:99px;background:#c7ccd4;position:relative;transition:.15s;flex:0 0 auto}
+  .privbar.on .pv-sw{background:#2563eb}
+  .privbar .pv-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+  .privbar.on .pv-sw::after{left:16px}
+  .privtag{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#2563eb;font-weight:600;margin-right:6px}
+  .privtag .ti{font-size:12px}
+  .csv-wrap{padding:4px 2px 20px}
+  .csv-hint{font-size:13.5px;color:var(--tx-2);line-height:1.55;margin:6px 2px 14px}
+  .csv-btn{display:inline-flex;align-items:center;gap:8px;background:#0f1722;color:#fff;border:0;border-radius:11px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer}
+  .csv-btn[disabled]{opacity:.6}
+  .csv-btn2{background:none;border:0.5px solid var(--line);color:var(--tx-2);border-radius:11px;padding:12px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  .csv-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
+  .csv-sum{font-size:15px;margin:4px 2px 12px}
+  .csv-warn{background:#fdf3e7;border:0.5px solid #e9c99a;color:#8a5a12;border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5;margin-bottom:6px}
+  .csv-ok{background:#eaf6ef;border:0.5px solid #a9d8bf;color:#1d6a46;border-radius:10px;padding:11px 13px;font-size:13px;margin-bottom:6px}
+  .csv-prevh{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tx-2);margin:14px 2px 7px}
+  .csv-prev{border:0.5px solid var(--line);border-radius:10px;overflow:hidden}
+  .csv-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;padding:9px 12px;border-bottom:0.5px solid var(--line);font-size:12.5px;color:var(--tx-2)}
+  .csv-row span:first-child{color:var(--tx-1,#1a2230);font-weight:600}
+  .csv-code{font-weight:700;color:#2563eb}
+  .csv-row:last-child{border-bottom:0}
+  .csv-more{padding:9px 12px;font-size:12px;color:var(--tx-2)}
   .tg{font-size:11px;padding:3px 9px;border-radius:99px}
   .tg.area{background:#e7f4ee;color:#0f6e56;font-weight:500}
   .tg.all{background:#eaf1ff;color:#1e4fb0;font-weight:600}
@@ -871,13 +895,13 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v87';
+const APP_VERSION='v92';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   room:'comune',bacFilter:'all',
   settore:null,edTurno:null,mentOpen:false,turnoView:null,turnoManage:false,turnoPick:false,turnoFilter:'',asgWeek:null,asgDraft:{},ctrlTurno:null,ctrlSpu:null,_turniErr:null,
-  composeTags:[],editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',
+  composeTags:[],composePriv:false,editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',csvImport:null,csvBusy:false,
   pendingFiles:[],pendFolder:null,pendVis:'room',pickMode:'library',sending:false,folder:null,
   accessFor:null,accVis:'all',accU:[],accR:[],accRm:[],pendUploadFiles:null,
   edArea:null,edPhase:null,moveOpen:null,moveArea:null,movePhase:null,
@@ -930,12 +954,14 @@ const forMe=m=>{if(!S.user)return false;const T=m.tags||[];
   if(T.some(t=>S.user.areas&&S.user.areas.includes(t)))return true;
   return false;};
 const myRooms=()=>ROOMS.filter(r=>!r.private||RMEM.some(x=>x.room_id===r.id&&x.user_id===S.user.id));
-const roomMsgs=()=>MSGS.filter(m=>m.room===S.room);
+const roomMsgs=()=>MSGS.filter(m=>m.room===S.room&&canSee(m));
 const feedMsgs=()=>roomMsgs();
-const visibleIn=r=>MSGS.filter(m=>m.room===r);
+const visibleIn=r=>MSGS.filter(m=>m.room===r&&canSee(m));
 const isRead=id=>READS.includes(id);
 // una menzione non letta: mi riguarda, non l'ho scritta io, non l'ho ancora vista
 const isMention=m=>S.user&&!m.deleted&&forMe(m)&&m.uid!==S.user.id;
+const privTarget=m=>{const t=(m.tags||[]).find(x=>typeof x==='string'&&x.startsWith('priv:'));return t?t.slice(5):null;};
+function canSee(m){const pt=privTarget(m);if(!pt)return true;return !!(S.user&&(m.uid===S.user.id||S.user.id===pt||can('bacheca_admin')));}
 const unreadIn=r=>visibleIn(r).filter(m=>isMention(m)&&!isRead(m.id));
 const unreadTotal=()=>myRooms().reduce((n,r)=>n+unreadIn(r.id).length,0);
 const unreadAllIn=r=>visibleIn(r).filter(m=>!m.deleted&&m.uid!==S.user.id&&!isRead(m.id));
@@ -1534,12 +1560,12 @@ function bachecaView(){
   }
   const hintBar='';
   const replyBar=S.replyTo?`<div class="replybar"><div class="rq"><b>${esc(S.replyTo.nm)}</b><span>${esc((S.replyTo.tx||'documento').slice(0,70))}</span></div><button onclick="S.replyTo=null;render()" aria-label="Annulla"><i class="ti ti-x"></i></button></div>`:'';
-  const composeH=S.editing?'':`<div class="compose">${pend}${replyBar}${hintBar}
+  const _uT=S.composeTags.filter(t=>typeof t==='string'&&t.startsWith('u:'));
+  const _canPriv=_uT.length===1&&!S.composeTags.includes('tutti')&&!S.composeTags.some(t=>typeof t==='string'&&t.startsWith('g:'));
+  if(!_canPriv)S.composePriv=false;
+  const privBar=_canPriv?`<div class="privbar ${S.composePriv?'on':''}" onclick="togglePriv()"><i class="ti ti-${S.composePriv?'lock':'lock-open'}"></i><span>Visibile solo a ${esc(uName(_uT[0].slice(2)))}</span><span class="pv-sw"></span></div>`:'';
+  const composeH=S.editing?'':`<div class="compose">${pend}${replyBar}${privBar}${hintBar}
       <div class="mbox" id="mentionBox" hidden></div>
-      <div class="fmtbar">
-        <button type="button" class="fmtb" onmousedown="event.preventDefault()" onclick="fmtTxt('b')" aria-label="Grassetto" title="Grassetto"><b>B</b></button>
-        <button type="button" class="fmtb" onmousedown="event.preventDefault()" onclick="fmtTxt('i')" aria-label="Corsivo" title="Corsivo"><i>I</i></button>
-        <button type="button" class="fmtb" onmousedown="event.preventDefault()" onclick="fmtTxt('u')" aria-label="Sottolineato" title="Sottolineato"><u>U</u></button></div>
       <div class="cin">
         <button class="clip" onclick="attachFile()" aria-label="Allega documento"><i class="ti ti-paperclip"></i></button>
         <textarea id="bcInput" rows="1"
@@ -1649,10 +1675,6 @@ function bcMsgHtml(m,grouped){
     rq=`<div class="rquote"><b>${o?esc(o.nm):'Messaggio'}</b><span>${o?esc((o.tx||'documento').slice(0,70)):'non disponibile'}</span></div>`;}
   if(S.editing===m.id)return `<div class="mrow editing ${mine?'mine':'other'}" id="msg_${m.id}">${mine?'':`<span class="av" style="${fill(m.c)}">${m.ini}</span>`}
     <div class="bub"><div class="bc-editbox"><div class="mbox" id="mentionBoxEdit" hidden></div>
-      <div class="fmtbar">
-        <button type="button" class="fmtb" onmousedown="event.preventDefault()" onclick="fmtTxt('b','edit_${m.id}')" title="Grassetto"><b>B</b></button>
-        <button type="button" class="fmtb" onmousedown="event.preventDefault()" onclick="fmtTxt('i','edit_${m.id}')" title="Corsivo"><i>I</i></button>
-        <button type="button" class="fmtb" onmousedown="event.preventDefault()" onclick="fmtTxt('u','edit_${m.id}')" title="Sottolineato"><u>U</u></button></div>
       <textarea id="edit_${m.id}" oninput="onEditInput(this);growBox(this,220)" onkeydown="editKey(event,'${m.id}')" placeholder="Scrivi… usa @ per taggare">${esc(m.tx)}</textarea>
     <div class="ea"><button onclick="S.editing=null;render()">Annulla</button>
     <button class="save" onclick="saveEdit('${m.id}')">Salva</button></div></div></div></div>`;
@@ -1663,7 +1685,7 @@ function bcMsgHtml(m,grouped){
     <span class="swrep"><i class="ti ti-arrow-back-up"></i></span>
     ${mine?'':`<span class="av" style="${fill(m.c)}">${grouped?'':m.ini}</span>`}
     <div class="bub">${name}${rq}${txt}${att}
-      <div class="bmeta">${mention&&!unread&&!m.tags.includes('tutti')?'<span class="forme">per te</span>':''}${unread?'<i class="ti ti-at"></i>':''}<span class="bt">${m.tm}${m.edited?' · mod':''}</span>
+      <div class="bmeta">${privTarget(m)?`<span class="privtag"><i class="ti ti-lock"></i> solo ${esc(uName(privTarget(m)))}</span>`:''}${mention&&!unread&&!m.tags.includes('tutti')?'<span class="forme">per te</span>':''}${unread?'<i class="ti ti-at"></i>':''}<span class="bt">${m.tm}${m.edited?' · mod':''}</span>
         <button class="qreact ${myReact==='👍'?'on':''}" onclick="toggleReact('${m.id}','👍')" aria-label="Pollice in su">👍</button><button class="dots" onclick="S.msgMenu=S.msgMenu==='${m.id}'?null:'${m.id}';render()" aria-label="Opzioni"><i class="ti ti-dots"></i></button></div>
       ${reactsHtml(m)}${msgActions(m,mine,canEdit,canDelete,canTag)}${tagEditor}</div></div>`;
 }
@@ -1706,8 +1728,6 @@ function onComposeInput(el){S.draft[S.room]=el.value;runMention(el,'mentionBox',
 function growBox(el,max){max=max||120;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,max)+'px';}
 function composeKey(e){
   const coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
-  if((e.ctrlKey||e.metaKey)&&!e.altKey){const k=(e.key||'').toLowerCase();
-    if(k==='b'||k==='i'||k==='u'){e.preventDefault();fmtTxt(k);return;}}
   if(e.key==='Enter'&&!e.shiftKey&&!coarse){e.preventDefault();postMsg();}
 }
 function fmtTxt(k,id){const el=$(id||'bcInput');if(!el)return;const m=k==='b'?'*':k==='i'?'_':'~';
@@ -1769,7 +1789,7 @@ function fmtShort(ts){const d=new Date(ts),now=new Date();const y=new Date(now);
   return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});}
 function mentionsView(){
   const mine=myRooms();
-  const list=MSGS.filter(m=>!m.deleted&&mine.some(r=>r.id===(m.room||'comune'))&&isMention(m)).sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+  const list=MSGS.filter(m=>!m.deleted&&mine.some(r=>r.id===(m.room||'comune'))&&isMention(m)&&canSee(m)).sort((a,b)=>new Date(b.ts)-new Date(a.ts));
   const rows=list.length?list.map(m=>{const un=!isRead(m.id);
     return `<div class="ment ${un?'unread':''}" onclick="openMention('${m.id}')">
       <div class="ment-ic"><i class="ti ti-at"></i></div>
@@ -1784,6 +1804,7 @@ function mentionsView(){
 function openMention(id){const m=MSGS.find(x=>x.id===id);if(!m)return;
   S.mentOpen=false;S.room=m.room||'comune';S._chatToBottom=true;render();
   const un=unreadAllIn(S.room);if(un.length){S.justRead=Array.from(new Set([...S.justRead,...un.map(x=>x.id)]));markRead(S.room);}}
+function togglePriv(){const el=$('bcInput');if(el)S.draft[S.room]=el.value;S.composePriv=!S.composePriv;render();}
 function ctag(t,elc){
   const el=$('bcInput');if(el)S.draft[S.room]=el.value;
   const i=S.composeTags.indexOf(t);
@@ -1802,6 +1823,7 @@ async function postMsg(force){
   const room=S.room,isCommon=!(ROOMS.find(r=>r.id===room)||{}).private;
   if(pfs.length&&!S.pendFolder){alert(pfs.length>1?'Scegli in quale cartella salvare i documenti.':'Scegli in quale cartella salvare il documento.');return;}
   const u=S.user,tags=[...S.composeTags];
+  if(S.composePriv){const ut=tags.filter(t=>typeof t==='string'&&t.startsWith('u:'));if(ut.length===1&&!tags.includes('tutti')&&!tags.some(t=>typeof t==='string'&&t.startsWith('g:')))tags.push('priv:'+ut[0].slice(2));}
   const folder=S.pendFolder,vis=isCommon?'all':S.pendVis;
   S.draft[room]=body;
   S.sending=true;render();
@@ -1824,7 +1846,7 @@ async function postMsg(force){
     if(r.error&&/file_ids|column|schema|cache/i.test(r.error.message||'')){r=await db.from('messages').insert(base).select().single();}
     if(r.error)throw r.error;
     await loadMessages();
-    S.composeTags=[];S.tagOpen=false;S.replyTo=null;S.pendingFiles=[];S.pendFolder=null;S.pendVis='room';S.draft[room]='';S._chatToBottom=true;
+    S.composeTags=[];S.composePriv=false;S.tagOpen=false;S.replyTo=null;S.pendingFiles=[];S.pendFolder=null;S.pendVis='room';S.draft[room]='';S._chatToBottom=true;
   }catch(e){alert('Non sono riuscito a inviare: '+(e.message||e)+'\n\nNiente è andato perso: il messaggio è ancora qui, riprova.');}
   S.sending=false;render();
 }
@@ -2417,7 +2439,66 @@ async function moveExtra(code,id,dir){let bid=null;const t=TRN[code];if(t)t.bloc
 const ADMIN_SEC={
   utenti:['Persone','ti-users'],ruoli:['Ruoli e poteri','ti-id-badge-2'],aree:['Checklist a turni','ti-clipboard-check'],
   fasi:['Fasi','ti-clock-hour-4'],servizio:['Giorni di servizio','ti-calendar-week'],
-  stanze:['Stanze private','ti-lock'],cartelle:['Cartelle archivio','ti-folder'],locale:['Locale','ti-building-store']};
+  stanze:['Stanze private','ti-lock'],cartelle:['Cartelle archivio','ti-folder'],locale:['Locale','ti-building-store'],turnicsv:['Turni da CSV','ti-calendar-up']};
+function toMinHHMM(s){if(!s||s.indexOf(':')<0)return null;const a=s.split(':');const h=parseInt(a[0],10),m=parseInt(a[1],10);if(isNaN(h)||isNaN(m))return null;return h*60+m;}
+function normName(s){return (s||'').trim().toLowerCase().replace(/\.+$/,'').replace(/\s+/g,' ');}
+function pickShiftCsv(){const el=document.getElementById('shiftCsvInput');if(el){el.value='';el.click();}}
+function onShiftCsv(input){const f=input.files&&input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>parseShiftCsv(String(rd.result||''));rd.onerror=()=>alert('Non riesco a leggere il file.');rd.readAsText(f);}
+function parseShiftCsv(txt){
+  txt=txt.replace(/^﻿/,'');
+  const lines=txt.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2){alert('File vuoto o senza righe.');return;}
+  // Colonne fisse del CSV: A=Data(0), D=Persona(3), G=Turno(6)
+  const SKIP={'OFF':1,'FERIE':1,'':1};
+  const byName={};USERS.forEach(u=>{byName[normName(u.nm)]=u.id;});
+  const map={},unmatched={},matched={},dates={},uids={};
+  for(let i=1;i<lines.length;i++){
+    const c=lines[i].split(';');
+    const dd=(c[0]||'').trim().split('/');if(dd.length!==3)continue;
+    const date=dd[2]+'-'+dd[1]+'-'+dd[0];
+    const person=(c[3]||'').trim();if(!person)continue;
+    const code=(c[6]||'').trim();
+    if(SKIP[code.toUpperCase()])continue;
+    dates[date]=1;
+    const uid=byName[normName(person)];
+    if(!uid){unmatched[person]=1;continue;}
+    map[date+'|'+uid]=code;matched[person]=1;uids[uid]=1;
+  }
+  const asg=Object.keys(map).map(k=>{const i=k.indexOf('|');return {data:k.slice(0,i),user_id:k.slice(i+1),turno_codice:map[k]};});
+  const prev=asg.slice(0,8).map(a=>({nm:(USERS.find(x=>x.id===a.user_id)||{}).nm||a.user_id,date:a.data,code:a.turno_codice}));
+  S.csvImport={asg:asg,prev:prev,userIds:Object.keys(uids),unmatched:Object.keys(unmatched).sort(),matchedCount:Object.keys(matched).length,dates:Object.keys(dates).sort(),n:asg.length};
+  S.adminTab='turnicsv';render();
+}
+async function doShiftImport(){
+  const ci=S.csvImport;if(!ci||!ci.asg.length||S.csvBusy)return;
+  if(!confirm('Assegnare '+ci.asg.length+' turni?\n\nCompila le assegnazioni delle checklist per le persone del file in questi giorni, come farlo a mano.'))return;
+  S.csvBusy=true;render();
+  try{
+    await db.from('assegnazioni').delete().in('data',ci.dates).in('user_id',ci.userIds);
+    for(let i=0;i<ci.asg.length;i+=200){const r=await db.from('assegnazioni').insert(ci.asg.slice(i,i+200));if(r.error)throw r.error;}
+    await loadAssign();render();
+    alert('Fatto: assegnate le checklist di '+ci.matchedCount+' persone ('+ci.asg.length+' assegnazioni).');
+    S.csvImport=null;
+  }catch(e){alert('Non sono riuscito a importare: '+((e&&e.message)||e));}
+  S.csvBusy=false;render();
+}
+function turniCsvPane(){
+  const ci=S.csvImport;
+  let body;
+  if(!ci){
+    body=`<p class="csv-hint">Carica il CSV settimanale dei turni. L'app legge <b>data</b>, <b>persona</b> e <b>turno</b> di ogni riga e compila le assegnazioni delle checklist, esattamente come se le inserissi a mano. I riposi (OFF) e le ferie vengono saltati.</p>
+      <button class="csv-btn" onclick="pickShiftCsv()"><i class="ti ti-upload"></i> Scegli il file CSV</button>`;
+  }else{
+    const un=ci.unmatched.length?`<div class="csv-warn"><b>${ci.unmatched.length} nomi senza profilo nell'app</b> (saltati): ${ci.unmatched.map(esc).join(', ')}. Allinea i nomi dei profili a quelli del file, oppure dimmeli.</div>`:'<div class="csv-ok">Tutti i nomi abbinati a un profilo.</div>';
+    const prev=(ci.prev||[]).map(a=>`<div class="csv-row"><span>${esc(a.nm)}</span><span class="csv-code">${esc(a.code)}</span><span>${a.date.slice(5)}</span></div>`).join('');
+    body=`<div class="csv-sum"><b>${ci.n} assegnazioni</b> per <b>${ci.matchedCount} persone</b> · ${ci.dates[0]} → ${ci.dates[ci.dates.length-1]}</div>
+      ${un}
+      <div class="csv-prevh">Anteprima (persona · checklist · giorno)</div><div class="csv-prev">${prev}${ci.n>8?`<div class="csv-more">… e altre ${ci.n-8}</div>`:''}</div>
+      <div class="csv-actions"><button class="csv-btn" onclick="doShiftImport()" ${S.csvBusy?'disabled':''}>${S.csvBusy?'Assegno…':'Assegna le checklist'}</button>
+      <button class="csv-btn2" onclick="S.csvImport=null;render()">Scegli un altro file</button></div>`;
+  }
+  return `<input type="file" id="shiftCsvInput" accept=".csv,text/csv" style="display:none" onchange="onShiftCsv(this)"><div class="csv-wrap">${body}</div>`;
+}
 function adminHub(){
   const priv=ROOMS.filter(r=>r.private).length;
   const groups=[
@@ -2427,7 +2508,8 @@ function adminHub(){
       {k:'stanze',ic:'ti-lock',t:'Stanze private',d:'Gruppi riservati della chat',n:priv+(priv===1?' stanza':' stanze')}]},
     {g:'Checklist e servizio',items:[
       {k:'aree',ic:'ti-clipboard-check',t:'Checklist a turni',d:'Turni, blocchi e voci per settore',n:turnoList().length+(turnoList().length===1?' turno':' turni')},
-      {k:'servizio',ic:'ti-calendar-week',t:'Giorni di servizio',d:'Aperto o chiuso e orari del locale'}]},
+      {k:'servizio',ic:'ti-calendar-week',t:'Giorni di servizio',d:'Aperto o chiuso e orari del locale'},
+      {k:'turnicsv',ic:'ti-calendar-up',t:'Turni da CSV',d:'Carica il CSV settimanale: orari per le notifiche'}]},
     {g:'Documenti',items:[
       {k:'cartelle',ic:'ti-folder',t:'Cartelle archivio',d:'Organizza i documenti e la visibilità',n:FOLDERS.length+(FOLDERS.length===1?' cartella':' cartelle')}]},
     {g:'Impostazioni',items:[
@@ -2445,7 +2527,7 @@ function adminView(){
     +`<div class="pane">${adminHub()}</div>`;
   const meta=ADMIN_SEC[t]||['Gestione','ti-settings'];
   const pane=t==='utenti'?usersPane():t==='ruoli'?rolesPane():t==='aree'?turniEditorPane()
-    :t==='servizio'?servizioPane():t==='stanze'?roomsPane():t==='cartelle'?foldersPane():localePane();
+    :t==='servizio'?servizioPane():t==='stanze'?roomsPane():t==='cartelle'?foldersPane():t==='turnicsv'?turniCsvPane():localePane();
   return hdr(`<i class="ti ${meta[1]}"></i>${esc(meta[0])}`,'Gestione','')
     +`<div class="pane"><button class="adm-back" onclick="S.adminTab='home';render()"><i class="ti ti-arrow-left"></i> Gestione</button>${pane}</div>`;
 }
@@ -2821,7 +2903,7 @@ async function delFolder(id){
 function userCardsHtml(){
   const q=(S.uq||'').trim().toLowerCase(),uset=S.uSettore||'';
   return USERS.filter(u=>(!uset||(u.settore||'sala')===uset)&&(!q||(u.nm||'').toLowerCase().includes(q))).map(u=>{
-    const rp=rolePowers(u.role);const nock=(u.powers||[]).includes('no_check');
+    const rp=rolePowers(u.role);const nock=(u.powers||[]).includes('no_check');const na=(u.powers||[]).includes('notify_always');
     const pc=POWERS.map(([p,l])=>{const fr=rp.includes(p),on=fr||(u.powers||[]).includes(p);
       return `<span class="chip pow ${on?'on':''} ${fr?'locked':''}" ${fr?'':`onclick="togglePower('${u.id}','${p}')"`}>${l}${fr?' · ruolo':''}</span>`;}).join('');
     const rc=ROOMS.filter(r=>r.private).map(r=>{const on=RMEM.some(x=>x.room_id===r.id&&x.user_id===u.id);
@@ -2837,6 +2919,7 @@ function userCardsHtml(){
         <button class="prx" onclick="closeResetPin()">Annulla</button></div>`:''}
       <div class="u-lbl">Settore</div><div class="chips">${SETTORI.map(([k,l])=>`<span class="chip ${((u.settore||'sala')===k)?'on':''}" onclick="setUserSettore('${u.id}','${k}')">${l}</span>`).join('')}</div>
       <div class="u-lbl">Checklist</div><div class="chips"><span class="chip ${!nock?'on':''}" onclick="setNoCheck('${u.id}',false)">Vede</span><span class="chip ${nock?'on':''}" onclick="setNoCheck('${u.id}',true)">Non vede nessuna</span></div>
+      <div class="u-lbl">Notifiche</div><div class="chips"><span class="chip ${!na?'on':''}" onclick="setNotifyAlways('${u.id}',false)">Dalle 16</span><span class="chip ${na?'on':''}" onclick="setNotifyAlways('${u.id}',true)">Sempre</span></div>
       <div class="u-lbl">Poteri</div><div class="chips">${pc}</div>
       <div class="u-lbl">Stanze private</div><div class="chips">${rc}</div></div>`;}).join('')
     ||'<div class="empty" style="grid-column:1/-1"><i class="ti ti-user-off"></i><b>Nessuna persona</b>Nessun risultato con questo filtro.</div>';
@@ -2909,6 +2992,10 @@ async function togglePower(uid,p){const u=USERS.find(x=>x.id===uid),has=(u.power
 async function setNoCheck(uid,v){const u=USERS.find(x=>x.id===uid);if(!u)return;
   const has=(u.powers||[]).includes('no_check');if(v===has)return;
   u.powers=v?[...new Set([...(u.powers||[]),'no_check'])]:(u.powers||[]).filter(x=>x!=='no_check');renderKeepScroll();
+  await db.from('app_users').update({powers:u.powers}).eq('id',uid);}
+async function setNotifyAlways(uid,v){const u=USERS.find(x=>x.id===uid);if(!u)return;
+  const has=(u.powers||[]).includes('notify_always');if(v===has)return;
+  u.powers=v?[...new Set([...(u.powers||[]),'notify_always'])]:(u.powers||[]).filter(x=>x!=='notify_always');renderKeepScroll();
   await db.from('app_users').update({powers:u.powers}).eq('id',uid);}
 async function createRoom(){const nm=$('nrNm').value.trim();if(!nm)return;
   const id='r'+Date.now();
