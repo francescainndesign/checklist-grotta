@@ -72,14 +72,14 @@
   .ag-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
   .ag-nav button{width:34px;height:34px;border-radius:8px;border:0.5px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;color:var(--tx);display:flex;align-items:center;justify-content:center}
   .ag-wk{font-weight:600;font-size:14px;min-width:150px;text-align:center}
-  .ag-copy{display:block;margin:0 auto 12px;border:0.5px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--tx);display:flex;align-items:center;gap:6px}
+  .ag-copy{display:inline-flex;align-items:center;gap:6px;border:0.5px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--tx)}
   .aggrid{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-  .ag-row{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;min-width:600px}
-  .ag-nm{flex:0 0 128px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500}
-  .ag-cell{flex:1 1 0;min-width:64px;display:flex;flex-direction:column;justify-content:flex-end}
+  .ag-row{display:flex;gap:5px;align-items:stretch;margin-bottom:4px;min-width:560px}
+  .ag-nm{flex:0 0 104px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+  .ag-cell{flex:1 1 0;min-width:56px;display:flex;flex-direction:column;justify-content:flex-end}
   .ag-dh{text-align:center;font-size:11px;color:var(--tx-2);line-height:1.25}
   .ag-dh.today b{color:var(--acc)}
-  .ag-sel{width:100%;padding:6px 4px;max-width:none}
+  .ag-sel{width:100%;padding:5px 4px;max-width:none}
   .ag-sel.set{border-color:var(--acc);background:var(--acc-bg);color:#1e4fb0;font-weight:700}
   .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle;border:0.5px solid rgba(0,0,0,.18)}
   .tpick-btn{display:flex;align-items:center;gap:8px;font:inherit;border:0.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--tx);max-width:100%}
@@ -303,6 +303,15 @@
   .ntf-hour{font-size:13px;color:var(--tx-2);padding:2px 4px 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ntf-hour select{font:inherit;font-size:14px;font-weight:600;border:0.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--tx)}
   .ag-tools{display:flex;flex-wrap:wrap;gap:8px}
+  .ag-choice{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:6px auto 0}
+  .ag-ch{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:0.5px solid var(--line);border-radius:14px;padding:15px 16px;cursor:pointer;color:var(--tx)}
+  .ag-ch-ic{flex:0 0 auto;width:42px;height:42px;border-radius:11px;background:var(--acc-bg);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:21px}
+  .ag-ch-tx{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
+  .ag-ch-tx b{font-size:15.5px}
+  .ag-ch-tx>span{font-size:12.5px;color:var(--tx-2);line-height:1.4}
+  .ag-ch-go{color:var(--tx-3);font-size:18px;flex:0 0 auto}
+  .ag-back{display:inline-flex;align-items:center;gap:3px;background:none;border:0;color:var(--tx-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 2px}
+  .ag-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
   .u-hour{margin-top:8px;font-size:13px;color:var(--tx-2);display:flex;align-items:center;gap:8px}
   .u-hour select{font:inherit;font-size:13.5px;font-weight:600;border:0.5px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--card);color:var(--tx)}
   .csv-wrap{padding:4px 2px 20px}
@@ -911,13 +920,13 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v96';
+const APP_VERSION='v97';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   room:'comune',bacFilter:'all',
   settore:null,edTurno:null,mentOpen:false,turnoView:null,turnoManage:false,turnoPick:false,turnoFilter:'',asgWeek:null,asgDraft:{},ctrlTurno:null,ctrlSpu:null,_turniErr:null,
-  composeTags:[],composePriv:false,editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',csvImport:null,csvBusy:false,asgCsv:false,
+  composeTags:[],composePriv:false,editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',csvImport:null,csvBusy:false,asgMode:'',
   pendingFiles:[],pendFolder:null,pendVis:'room',pickMode:'library',sending:false,folder:null,
   accessFor:null,accVis:'all',accU:[],accR:[],accRm:[],pendUploadFiles:null,
   edArea:null,edPhase:null,moveOpen:null,moveArea:null,movePhase:null,
@@ -1429,7 +1438,7 @@ function checkView(){
   const rows=turnoLines(code).map(x=>turnoRowHtml(x,code)).join('')
     ||`<div class="empty"><i class="ti ti-clipboard-plus"></i><b>Turno vuoto</b>Nessuna voce in questo turno.</div>`;
   const mansioni=t.mansioni?`<div class="tman">${esc(t.mansioni)}</div>`:'';
-  const manageBtn=can('controllo')?`<button class="icon-btn" onclick="S.turnoManage=true;S.asgDraft={};render()" aria-label="Assegna turni"><i class="ti ti-calendar-cog"></i></button>`:'';
+  const manageBtn=can('controllo')?`<button class="icon-btn" onclick="S.turnoManage=true;S.asgMode='';S.asgDraft={};render()" aria-label="Assegna turni"><i class="ti ti-calendar-cog"></i></button>`:'';
   return hdr(`<i class="ti ti-clipboard-check"></i>${esc(t.ruolo||'Checklist')} · ${esc(roleName(u.role))}`,
       (tc?`<span class="tdot" style="background:${tc}"></span>`:'')+esc(turnoDisp(code))+(t.giorni_label?' · '+esc(t.giorni_label):''),
       `${esc(t.orario||'')}${t.pausa?' · pausa '+esc(t.pausa):''} · ${new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}`,bar,manageBtn)
@@ -1479,12 +1488,18 @@ function assignView(){
      <div class="ag-wk">${wkLbl}</div>
      <button onclick="shiftWeek(7)" aria-label="Settimana successiva"><i class="ti ti-chevron-right"></i></button></div>`;
   const legend=`<div class="ag-legend"><span><i style="background:#2e7d5b"></i>Domenica</span><span><i style="background:#ffff00"></i>Lun–Gio</span><span><i style="background:#c00000"></i>Ven/Sab</span></div>`;
-  const copy=`<div class="ag-tools"><button class="ag-copy" onclick="copyPrevWeek()"><i class="ti ti-copy"></i> Copia settimana prec.</button><button class="ag-copy" onclick="S.asgCsv=true;render()"><i class="ti ti-calendar-up"></i> Carica da CSV</button></div>`;
+  const copy=`<button class="ag-copy" onclick="copyPrevWeek()"><i class="ti ti-copy"></i> Copia settimana prec.</button>`;
   const dirty=asgDirty(),pend=asgPending();
   const saveBar=dirty?`<div class="ag-save"><button onclick="cancelAsg()">Annulla</button><button class="save" onclick="saveAsg()">Salva${pend?' ('+pend+')':''}</button></div>`:'';
-  return hdr('<i class="ti ti-calendar-cog"></i>Assegnazione turni','Settimana','','',
-      `<button class="icon-btn" onclick="closeAsg()" aria-label="Chiudi"><i class="ti ti-x"></i></button>`)
-    +`<div class="pane"><div class="agwrap">${S.asgCsv?`<button class="ag-copy" onclick="S.asgCsv=false;S.csvImport=null;render()"><i class="ti ti-chevron-left"></i> Torna alla griglia</button>${turniCsvPane()}`:`${nav}${copy}${saveBar}${legend}<div class="aggrid">${head}${body}</div>`}</div></div>`;
+  const hd=hdr('<i class="ti ti-calendar-cog"></i>Assegnazione turni','Settimana','','',`<button class="icon-btn" onclick="closeAsg()" aria-label="Chiudi"><i class="ti ti-x"></i></button>`);
+  const mode=S.asgMode||'';
+  if(!mode) return hd+`<div class="pane"><div class="agwrap"><div class="ag-choice">`
+    +`<button class="ag-ch" onclick="S.asgMode='manual';render()"><span class="ag-ch-ic"><i class="ti ti-table"></i></span><span class="ag-ch-tx"><b>Compila a mano</b><span>Scegli il turno di ogni persona nella griglia della settimana.</span></span><i class="ti ti-chevron-right ag-ch-go"></i></button>`
+    +`<button class="ag-ch" onclick="S.asgMode='csv';render()"><span class="ag-ch-ic"><i class="ti ti-calendar-up"></i></span><span class="ag-ch-tx"><b>Carica da CSV</b><span>Importa i turni della settimana da un file. Compila tutto in automatico.</span></span><i class="ti ti-chevron-right ag-ch-go"></i></button>`
+    +`</div></div></div>`;
+  const back=`<button class="ag-back" onclick="S.asgMode='';S.csvImport=null;render()"><i class="ti ti-chevron-left"></i> Scegli metodo</button>`;
+  if(mode==='csv') return hd+`<div class="pane"><div class="agwrap">${back}${turniCsvPane()}</div></div>`;
+  return hd+`<div class="pane"><div class="agwrap"><div class="ag-top">${back}${copy}</div>${nav}${legend}${saveBar}<div class="aggrid">${head}${body}</div></div></div>`;
 }
 const asgVal=(ds,uid)=>{const k=ds+'|'+uid;return (S.asgDraft&&k in S.asgDraft)?S.asgDraft[k]:(ASG[k]||'');};
 const asgPending=()=>S.asgDraft?Object.keys(S.asgDraft).filter(k=>(S.asgDraft[k]||'')!==(ASG[k]||'')).length:0;
@@ -1501,7 +1516,7 @@ async function saveAsg(){
 function cancelAsg(){S.asgDraft={};render();}
 async function closeAsg(){
   if(asgDirty()){if(confirm('Hai modifiche non salvate.\n\nOK = salva ed esci · Annulla = esci senza salvare'))await saveAsg();}
-  S.asgDraft={};S.turnoManage=false;render();}
+  S.asgDraft={};S.turnoManage=false;S.asgMode='';S.csvImport=null;render();}
 function shiftWeek(n){S.asgWeek=addDays(S.asgWeek||weekMonday(serviceDate()),n);render();}
 function copyPrevWeek(){
   const mon=S.asgWeek||weekMonday(serviceDate());
