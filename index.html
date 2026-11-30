@@ -293,6 +293,15 @@
   .privbar.on .pv-sw::after{left:16px}
   .privtag{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#2563eb;font-weight:600;margin-right:6px}
   .privtag .ti{font-size:12px}
+  .plbl2{font-size:12px;color:var(--tx-2);margin-bottom:10px}
+  .ntf-opts{display:flex;flex-direction:column;gap:8px}
+  .ntf-opt{text-align:left;background:var(--card);border:0.5px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:3px;width:100%;font:inherit;color:var(--tx)}
+  .ntf-opt.on{border-color:#2f6df0;background:#eef3ff}
+  .ntf-opt b{font-size:14px}
+  .ntf-opt span{font-size:12px;color:var(--tx-2);line-height:1.4}
+  .ntf-opt.on span{color:#3a5ba8}
+  .ntf-hour{font-size:13px;color:var(--tx-2);padding:2px 4px 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ntf-hour select{font:inherit;font-size:14px;font-weight:600;border:0.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--tx)}
   .csv-wrap{padding:4px 2px 20px}
   .csv-hint{font-size:13.5px;color:var(--tx-2);line-height:1.55;margin:6px 2px 14px}
   .csv-btn{display:inline-flex;align-items:center;gap:8px;background:#0f1722;color:#fff;border:0;border-radius:11px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer}
@@ -895,7 +904,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v92';
+const APP_VERSION='v93';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
@@ -1005,7 +1014,7 @@ async function loadAll(){
   t.data.forEach(x=>{const ar=AREAS[x.area_id];if(ar&&ar.phases[x.phase])
     ar.phases[x.phase].push({id:x.id,t:x.body,shift:x.split?'split':'single',late:x.late,dl:x.deadline||''});});
   USERS=u.data.map(x=>({id:x.id,nm:x.name,ini:x.initials,role:x.role,c:x.color,settore:x.settore||'sala',
-    powers:x.powers||[],areas:ua.data.filter(y=>y.user_id===x.id).map(y=>y.area_id)}));
+    powers:x.powers||[],notif_mode:x.notif_mode||'shift',notif_hour:(x.notif_hour==null?16:x.notif_hour),areas:ua.data.filter(y=>y.user_id===x.id).map(y=>y.area_id)}));
   ROOMS=r.data||[];RMEM=rm.data||[];FOLDERS=fo.data||[];
   await loadMessages();await loadFiles();try{await loadReactions();}catch(e){REACTIONS=[];}await loadChecks();applyChecks();await loadServiceDays();
   try{await loadTurni();await loadAssign();await loadSpunte();S._turniErr=null;}
@@ -2993,6 +3002,8 @@ async function setNoCheck(uid,v){const u=USERS.find(x=>x.id===uid);if(!u)return;
   const has=(u.powers||[]).includes('no_check');if(v===has)return;
   u.powers=v?[...new Set([...(u.powers||[]),'no_check'])]:(u.powers||[]).filter(x=>x!=='no_check');renderKeepScroll();
   await db.from('app_users').update({powers:u.powers}).eq('id',uid);}
+async function setNotifMode(m){if(!S.user)return;S.user.notif_mode=m;const u=USERS.find(x=>x.id===S.user.id);if(u)u.notif_mode=m;render();try{await db.from('app_users').update({notif_mode:m}).eq('id',S.user.id);}catch(e){}}
+async function setNotifHour(h){if(!S.user)return;h=parseInt(h,10)||0;S.user.notif_hour=h;const u=USERS.find(x=>x.id===S.user.id);if(u)u.notif_hour=h;render();try{await db.from('app_users').update({notif_hour:h}).eq('id',S.user.id);}catch(e){}}
 async function setNotifyAlways(uid,v){const u=USERS.find(x=>x.id===uid);if(!u)return;
   const has=(u.powers||[]).includes('notify_always');if(v===has)return;
   u.powers=v?[...new Set([...(u.powers||[]),'notify_always'])]:(u.powers||[]).filter(x=>x!=='notify_always');renderKeepScroll();
@@ -3014,7 +3025,7 @@ async function toggleMember(rid,uid){const has=RMEM.some(x=>x.room_id===rid&&x.u
     await db.from('room_members').insert({room_id:rid,user_id:uid});}}
 
 /* ---------- profilo ---------- */
-function profiloView(){const u=S.user;
+function profiloView(){const u=S.user;const nmode=u.notif_mode||'shift',nhour=(u.notif_hour==null?16:u.notif_hour);
   return hdr(`<i class="ti ti-user"></i>Profilo`,esc(u.nm),esc(roleName(u.role)))
     +`<div class="pane"><div style="padding:20px 16px;max-width:520px">
       <div style="background:var(--card);border-radius:12px;padding:16px;border:0.5px solid var(--line)">
@@ -3030,6 +3041,16 @@ function profiloView(){const u=S.user;
           <button onclick="${S.pushOn?'disablePush':'enablePush'}()" style="flex:0 0 auto;height:36px;padding:0 14px;border-radius:9px;border:0.5px solid ${S.pushOn?'var(--line)':'transparent'};background:${S.pushOn?'var(--card)':'#2f6df0'};color:${S.pushOn?'var(--tx-2)':'#fff'};font-size:13px;font-weight:600;cursor:pointer">${S.pushOn?'Disattiva':'Attiva'}</button>
         </div>
         <div style="font-size:11.5px;color:var(--tx-3);margin-top:10px"><i class="ti ti-device-mobile" style="vertical-align:-1px"></i> Su iPhone aggiungi prima l'app alla Home.</div>
+      </div>
+      <div style="background:var(--card);border-radius:12px;padding:16px;border:0.5px solid var(--line);margin-top:14px">
+        <div class="plbl2">Quando ricevere le notifiche</div>
+        <div class="ntf-opts">
+          <button class="ntf-opt ${nmode==='shift'?'on':''}" onclick="setNotifMode('shift')"><b>Durante il turno</b><span>Solo nelle ore del tuo turno. I messaggi arrivati fuori turno te li consegno all'inizio del turno.</span></button>
+          <button class="ntf-opt ${nmode==='hour'?'on':''}" onclick="setNotifMode('hour')"><b>Da un orario</b><span>Niente notifiche prima dell'orario scelto. I messaggi del mattino arrivano a quell'ora.</span></button>
+          ${nmode==='hour'?`<div class="ntf-hour">Dalle <select onchange="setNotifHour(this.value)">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===nhour?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select> in poi</div>`:''}
+          <button class="ntf-opt ${nmode==='always'?'on':''}" onclick="setNotifMode('always')"><b>Sempre</b><span>A qualsiasi ora.</span></button>
+        </div>
+        <div style="font-size:11.5px;color:var(--tx-3);margin-top:10px">La scelta vale solo se hai attivato le notifiche qui sopra.</div>
       </div>
       <div style="background:var(--card);border-radius:12px;padding:16px;border:0.5px solid var(--line);margin-top:14px">
         <div style="font-size:12px;color:var(--tx-2);margin-bottom:10px">Guida all'app</div>
