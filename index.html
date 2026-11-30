@@ -321,6 +321,10 @@
   .csv-code{font-weight:700;color:#2563eb}
   .csv-row:last-child{border-bottom:0}
   .csv-more{padding:9px 12px;font-size:12px;color:var(--tx-2)}
+  .csv-dates{float:right;color:var(--tx-3);font-weight:500;font-size:13.5px}
+  .csv-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .csv-chip{background:var(--card);border:0.5px solid var(--line);color:var(--fg);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+  .csv-none{color:var(--tx-3);font-size:12.5px}
   .tg{font-size:11px;padding:3px 9px;border-radius:99px}
   .tg.area{background:#e7f4ee;color:#0f6e56;font-weight:500}
   .tg.all{background:#eaf1ff;color:#1e4fb0;font-weight:600}
@@ -907,7 +911,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v94';
+const APP_VERSION='v95';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
@@ -1374,7 +1378,7 @@ const settLabel=x=>({sala:'Sala',cucina:'Cucina',ordini:'Ordini'}[x]||x||'Sala')
 const canBothSettori=()=>can('controllo')||can('bacheca_admin');
 function settoreSwitch(){if(!canBothSettori())return '';const a=S.settore||'sala';
   return `<div class="setsw">${SETTORI.map(([k,l])=>`<button class="${a===k?'on':''}" onclick="setSettore('${k}')">${l}</button>`).join('')}</div>`;}
-async function setSettore(x){if((S.settore||'sala')===x)return;S.settore=x;S.turnoView=null;S.turnoManage=false;S.ctrlTurno=null;S.turnoPick=false;
+async function setSettore(x){if((S.settore||'sala')===x)return;S.settore=x;S.turnoView=null;S.ctrlTurno=null;S.turnoPick=false;
   try{await loadTurni();await loadSpunte();}catch(e){BLK={};TRN={};}
   render();}
 const textOn=hex=>{if(!hex)return '#111';const h=hex.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>150?'#111':'#fff';};
@@ -2477,7 +2481,7 @@ function parseShiftCsv(txt){
   }
   const asg=Object.keys(map).map(k=>{const i=k.indexOf('|');return {data:k.slice(0,i),user_id:k.slice(i+1),turno_codice:map[k]};});
   const prev=asg.slice(0,8).map(a=>({nm:(USERS.find(x=>x.id===a.user_id)||{}).nm||a.user_id,date:a.data,code:a.turno_codice}));
-  S.csvImport={asg:asg,prev:prev,userIds:Object.keys(uids),unmatched:Object.keys(unmatched).sort(),matchedCount:Object.keys(matched).length,dates:Object.keys(dates).sort(),n:asg.length};
+  S.csvImport={asg:asg,prev:prev,userIds:Object.keys(uids),unmatched:Object.keys(unmatched).sort(),matched:Object.keys(matched).sort(),matchedCount:Object.keys(matched).length,dates:Object.keys(dates).sort(),n:asg.length};
   render();
 }
 async function doShiftImport(){
@@ -2500,11 +2504,13 @@ function turniCsvPane(){
     body=`<p class="csv-hint">Carica il CSV settimanale dei turni. L'app legge <b>data</b>, <b>persona</b> e <b>turno</b> di ogni riga e compila le assegnazioni delle checklist, esattamente come se le inserissi a mano. I riposi (OFF) e le ferie vengono saltati.</p>
       <button class="csv-btn" onclick="pickShiftCsv()"><i class="ti ti-upload"></i> Scegli il file CSV</button>`;
   }else{
-    const un=ci.unmatched.length?`<div class="csv-warn"><b>${ci.unmatched.length} nomi senza profilo nell'app</b> (saltati): ${ci.unmatched.map(esc).join(', ')}. Allinea i nomi dei profili a quelli del file, oppure dimmeli.</div>`:'<div class="csv-ok">Tutti i nomi abbinati a un profilo.</div>';
-    const prev=(ci.prev||[]).map(a=>`<div class="csv-row"><span>${esc(a.nm)}</span><span class="csv-code">${esc(a.code)}</span><span>${a.date.slice(5)}</span></div>`).join('');
-    body=`<div class="csv-sum"><b>${ci.n} assegnazioni</b> per <b>${ci.matchedCount} persone</b> · ${ci.dates[0]} → ${ci.dates[ci.dates.length-1]}</div>
-      ${un}
-      <div class="csv-prevh">Anteprima (persona · checklist · giorno)</div><div class="csv-prev">${prev}${ci.n>8?`<div class="csv-more">… e altre ${ci.n-8}</div>`:''}</div>
+    const f=ds=>parseYmd(ds).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+    const dr=ci.dates.length?(ci.dates.length>1?`${f(ci.dates[0])} → ${f(ci.dates[ci.dates.length-1])}`:f(ci.dates[0])):'';
+    const warn=ci.unmatched.length?`<div class="csv-warn"><b>${ci.unmatched.length} ${ci.unmatched.length===1?'nome non trovato':'nomi non trovati'}</b> (saltati): ${ci.unmatched.map(esc).join(', ')}.<br>Aggiungi la persona in Gestione, oppure correggi il nome nel file.</div>`:'<div class="csv-ok">Tutti i nomi del file hanno un profilo.</div>';
+    const chips=(ci.matched||[]).map(n=>`<span class="csv-chip">${esc(n)}</span>`).join('')||'<span class="csv-none">Nessuna persona abbinata</span>';
+    body=`<div class="csv-sum"><b>${ci.n} turni</b> assegnati a <b>${ci.matchedCount} ${ci.matchedCount===1?'persona':'persone'}</b><span class="csv-dates">${dr}</span></div>
+      ${warn}
+      <div class="csv-prevh">Persone trovate nel file</div><div class="csv-chips">${chips}</div>
       <div class="csv-actions"><button class="csv-btn" onclick="doShiftImport()" ${S.csvBusy?'disabled':''}>${S.csvBusy?'Assegno…':'Assegna le checklist'}</button>
       <button class="csv-btn2" onclick="S.csvImport=null;render()">Scegli un altro file</button></div>`;
   }
