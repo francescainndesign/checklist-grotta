@@ -921,7 +921,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v98';
+const APP_VERSION='v99';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
@@ -2942,6 +2942,7 @@ function userCardsHtml(){
       ||'<span style="font-size:11.5px;color:var(--tx-3)">Nessuna stanza privata</span>';
     return `<div class="u-card"><div class="u-top"><div class="av" style="${fill(u.c)}">${u.ini}</div>
       <div><div class="u-nm">${esc(u.nm)}</div><div class="u-rl">${esc(roleName(u.role))} · PIN ••••</div></div>
+      <button class="u-key" onclick="renameUser('${u.id}')" aria-label="Rinomina"><i class="ti ti-pencil"></i></button>
       <button class="u-key" onclick="openResetPin('${u.id}')" aria-label="Reimposta PIN"><i class="ti ti-key"></i></button>
       <button class="u-del" onclick="delUser('${u.id}')" aria-label="Rimuovi"><i class="ti ti-trash"></i></button></div>
       ${S.resetPinFor===u.id?`<div class="pinreset">
@@ -3002,6 +3003,7 @@ async function createUser(){
   const d=roleDefaults(role);
   if(d.length)await save(db.from('user_areas').insert(d.map(a=>({user_id:id,area_id:a}))),'assegnare le checklist');
   $('nuNm').value='';$('nuPin').value='';await loadAll();render();}
+async function renameUser(id){const u=USERS.find(x=>x.id===id);const v=prompt('Nome della persona',u?u.nm:'');if(v===null)return;const nm=v.trim();if(!nm)return;const ini=nm.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();if(!await save(db.from('app_users').update({name:nm,initials:ini}).eq('id',id),'rinominare la persona'))return;await loadAll();render();}
 function openResetPin(id){S.resetPinFor=(S.resetPinFor===id?null:id);render();}
 function closeResetPin(){S.resetPinFor=null;render();}
 async function doResetPin(id){
