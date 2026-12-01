@@ -306,6 +306,10 @@
   .ag-tools{display:flex;flex-wrap:wrap;gap:8px}
   .rep-list{padding:14px 16px 24px;max-width:720px;margin-inline:auto}
   .ctag.chatonly{border-style:dashed}
+  #dropov{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(19,26,39,.55);pointer-events:none;padding:24px}
+  #dropov.on{display:flex}
+  #dropov .dropin{background:var(--card);border:2px dashed var(--acc);border-radius:16px;padding:28px 34px;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--acc);font-weight:600;font-size:15px;box-shadow:0 14px 44px rgba(0,0,0,.28)}
+  #dropov .dropin i{font-size:30px}
   .rep-new{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:var(--acc);color:#fff;border:0;border-radius:11px;padding:13px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;margin-bottom:14px}
   .rep-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:0.5px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:8px;cursor:pointer;color:var(--tx)}
   .rep-dt{flex:0 0 auto;font-weight:600;font-size:13px;text-transform:capitalize}
@@ -963,7 +967,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v105';
+const APP_VERSION='v106';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let REPORTS=[];
@@ -1233,6 +1237,7 @@ async function init(){
         else{$('live').classList.remove('on');$('liveTxt').textContent='riconnetto…';}});
     startLiveFallback();
     try{if('serviceWorker' in navigator)await navigator.serviceWorker.register('sw.js');}catch(e){}
+    pickupSharedFiles();
     const _sp=loadDevicePin();
     if(_sp&&_sp.length>=4){S.screen='login';S.pin=_sp;render();enter();return;}
     S.screen='login';render();
@@ -1350,7 +1355,7 @@ async function enter(){if(S.pin.length<4||S.checking)return;
   S.justRead=[];refreshPushState();S.pushPrompt=shouldAskPush();render();loadReads().then(render);
   // le checklist erano state caricate col settore predefinito prima del login: le ricarico per il settore di chi entra
   try{await loadTurni();await loadSpunte();S._turniErr=null;}catch(e){S._turniErr=(e&&e.message)||String(e);}
-  render();}
+  render();applySharedFiles();}
 function logout(){clearDevicePin();S.screen='login';S.user=null;S.pin='';S.err='';S.editing=null;
   READS=[];S.justRead=[];S.draft={};render();}
 
@@ -3400,6 +3405,38 @@ $('filePick').addEventListener('change',e=>{
   if(S.pickMode==='attach'){S.pendingFiles=[...(S.pendingFiles||[]),...files];render();}
   else openUploadAccess(files);
 });
+function onDroppedFiles(files){
+  if(!files||!files.length)return;
+  if(S.tab==='archivio'&&can('bacheca_admin')){openUploadAccess(files);return;}
+  S.pendingFiles=[...(S.pendingFiles||[]),...files];S.tab='bacheca';render();
+}
+(function(){
+  const ov=document.createElement('div');ov.id='dropov';ov.innerHTML='<div class="dropin"><i class="ti ti-upload"></i><span>Rilascia per allegare</span></div>';document.body.appendChild(ov);
+  let dc=0;const hasFiles=e=>e.dataTransfer&&Array.from(e.dataTransfer.types||[]).indexOf('Files')>=0;
+  window.addEventListener('dragenter',e=>{if(!hasFiles(e)||S.screen!=='app')return;e.preventDefault();dc++;ov.classList.add('on');});
+  window.addEventListener('dragover',e=>{if(!hasFiles(e)||S.screen!=='app')return;e.preventDefault();try{e.dataTransfer.dropEffect='copy';}catch(_){}});
+  window.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dc--;if(dc<=0){dc=0;ov.classList.remove('on');}});
+  window.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dc=0;ov.classList.remove('on');if(S.screen!=='app')return;const files=Array.from(e.dataTransfer.files||[]).filter(f=>f&&(f.size||f.type));onDroppedFiles(files);});
+})();
+async function pickupSharedFiles(){
+  try{
+    if(!/[?&]shared=1/.test(location.search))return;
+    history.replaceState(null,'','./');
+    const cache=await caches.open('shared-files');
+    const metaRes=await cache.match('shared-meta');
+    const meta=metaRes?await metaRes.json():[];
+    const files=[];
+    for(let i=0;i<meta.length;i++){const r=await cache.match('shared-file-'+i);if(r){const blob=await r.blob();files.push(new File([blob],meta[i].name||('file'+(i+1)),{type:meta[i].type||blob.type||'application/octet-stream'}));}}
+    await caches.delete('shared-files');
+    if(files.length){window.__sharedFiles=files;applySharedFiles();}
+  }catch(e){}
+}
+function applySharedFiles(){
+  if(!window.__sharedFiles||!window.__sharedFiles.length)return;
+  if(S.screen==='login'||S.screen==='load'||S.screen==='config'||S.screen==='error')return;
+  S.screen='app';S.tab='bacheca';
+  S.pendingFiles=[...(S.pendingFiles||[]),...window.__sharedFiles];window.__sharedFiles=null;render();
+}
 let rt,lastWide=window.innerWidth>=1024;
 window.addEventListener('resize',()=>{
   const wide=window.innerWidth>=1024;

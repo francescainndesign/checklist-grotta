@@ -27,3 +27,20 @@ self.addEventListener('notificationclick', e => {
     })
   );
 });
+
+/* Condividi -> Grotta: riceve i file condivisi dal sistema e li passa all'app */
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method === 'POST' && url.pathname.endsWith('/share-target')) {
+    e.respondWith((async () => {
+      try {
+        const form = await e.request.formData();
+        const files = form.getAll('file').filter(f => f && f.size);
+        const cache = await caches.open('shared-files');
+        await cache.put('shared-meta', new Response(JSON.stringify(files.map(f => ({ name: f.name, type: f.type })))));
+        for (let i = 0; i < files.length; i++) await cache.put('shared-file-' + i, new Response(files[i]));
+      } catch (_) {}
+      return Response.redirect('./?shared=1', 303);
+    })());
+  }
+});
