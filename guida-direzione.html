@@ -104,6 +104,7 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
   <a href="#breve">In breve</a>
   <a href="#poteri">Poteri</a>
   <a href="#controllo">Controllo</a>
+  <a href="#report">Report</a>
   <a href="#turni">Turni</a>
   <a href="#persone">Persone</a>
   <a href="#ruoli">Ruoli</a>
@@ -126,11 +127,12 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
 
   <section class="sec" id="poteri">
     <h2><span class="bid"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg></span>Poteri e ruoli</h2>
-    <p>Ogni persona ha un <b>ruolo</b>, e il ruolo porta con sé dei <b>poteri</b>. Tre poteri decidono cosa si può fare:</p>
+    <p>Ogni persona ha un <b>ruolo</b>, e il ruolo porta con sé dei <b>poteri</b>. I poteri decidono cosa si può fare:</p>
     <ul class="plain">
       <li><b>Controllo</b>: vede lo stato del servizio e assegna i turni.</li>
       <li><b>Gestione utenti</b>: apre la sezione Gestione (persone, ruoli, checklist e il resto).</li>
       <li><b>Bacheca</b>: modera la chat (esporta, svuota) e gestisce i documenti dell'archivio (carica, accessi, elimina).</li>
+      <li><b>Report serata</b>: fa comparire la sezione Report e permette di compilare il report di fine serata.</li>
     </ul>
     <div class="callout tip"><svg class="ci" viewBox="0 0 24 24"><use href="#i-info"/></svg><div>Un potere si può dare al <b>ruolo</b> (vale per tutti quelli con quel ruolo) oppure alla <b>singola persona</b>.</div></div>
   </section>
@@ -147,14 +149,32 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
     </ul>
   </section>
 
+  <section class="sec" id="report">
+    <h2><span class="bid"><svg viewBox="0 0 24 24"><use href="#i-file"/></svg></span>Report serata</h2>
+    <div class="path">Barra → <b>Report</b></div>
+    <p>Chi ha il potere <b>Report serata</b> trova la sezione <span class="ui">Report</span>. È il report di fine servizio: lo compila il responsabile al posto del vecchio foglio.</p>
+    <div class="sub">Compilare</div>
+    <ol class="steps">
+      <li>Tocca <span class="ui">Nuovo report</span>. La data è già quella di stasera, il responsabile sei tu (non lo scegli).</li>
+      <li>Compili dall'alto in basso: andamento, situazione per rango (le cinque sale, con gli stati Vuoto / Semipieno / Pieno), staff ed extra, problemi e tavoli, comunicazioni.</li>
+      <li>Tocca <span class="ui">Salva report</span>.</li>
+    </ol>
+    <div class="sub">Dopo il salvataggio</div>
+    <p>L'app crea da sola un <b>PDF ben impaginato</b> e lo archivia in <b>Archivio → Report → Report di servizio → mese</b> (per esempio «Dicembre 2026»); la cartella del mese nasce da sola. I PDF sono visibili alla direzione. Nella stessa sezione resta l'elenco dei report salvati: tocchi uno e lo rileggi.</p>
+  </section>
+
   <section class="sec" id="turni">
     <h2><span class="bid"><svg viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>Assegnare i turni</h2>
     <div class="path"><b>Checklist</b> → icona calendario in alto a destra</div>
+    <p>Si apre con due scelte: <span class="ui">Compila a mano</span> (la griglia della settimana) oppure <span class="ui">Carica da CSV</span>.</p>
     <ol class="steps">
       <li>Vedi la settimana con le persone del settore e i sette giorni.</li>
       <li>Per ogni persona e giorno scegli il turno dal <b>menu a tendina</b>. Il colore aiuta a leggere il piano.</li>
       <li>Cambia settimana con le frecce; cambia settore con l'interruttore Sala / Cucina / Ordini.</li>
     </ol>
+    <div class="sub">Caricare i turni da CSV</div>
+    <p>Nella stessa schermata, <span class="ui">Carica da CSV</span> importa i turni della settimana da un file, invece di scriverli a mano. L'app legge la <b>data</b>, la <b>persona</b> e il <b>turno</b> di ogni riga e compila le assegnazioni, come se le inserissi tu. I riposi (OFF) e le ferie vengono saltati. Lo può fare chiunque abbia il potere Controllo.</p>
+    <div class="callout note"><svg class="ci" viewBox="0 0 24 24"><use href="#i-info"/></svg><div>Un nome scritto nel file che non corrisponde a nessun profilo dell'app viene saltato, e l'app te lo segnala. Allinea il nome del profilo a quello del file, oppure aggiungi la persona.</div></div>
   </section>
 
   <section class="sec" id="persone">
@@ -170,8 +190,10 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
     <div class="sub">Sulla scheda di ognuno</div>
     <ul class="plain">
       <li><b>Reimposta PIN</b>: usa l'icona della chiave se qualcuno lo dimentica. I PIN sono cifrati, nessuno li vede.</li>
+      <li><b>Rinomina</b>: l'icona della matita cambia il nome della persona; si aggiornano nome e iniziali.</li>
       <li><b>Settore</b>: decide quali turni e quali cartelle vede.</li>
       <li><b>Checklist</b>: scegli se la persona <span class="ui">Vede</span> le checklist del suo settore oppure <span class="ui">Non vede nessuna</span>. Con «Non vede nessuna» la sezione Checklist (e Controllo) sparisce dalla sua barra.</li>
+      <li><b>Notifiche</b>: quando quella persona riceve le notifiche: <span class="ui">Durante il turno</span>, <span class="ui">Da un orario</span> o <span class="ui">Sempre</span>. È la stessa scelta che ognuno trova nel proprio Profilo; qui la imposti tu. Di base tutti partono su «Durante il turno»: metti Angelo e Sara su «Sempre».</li>
       <li><b>Poteri</b>: attiva i poteri extra sulla singola persona (quelli del ruolo sono già segnati e bloccati).</li>
       <li><b>Stanze private</b>: segna a quali stanze può accedere.</li>
     </ul>
@@ -242,6 +264,7 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
       <li>Sulla scheda del file: aprire, <b>rinominare</b> (icona matita), <b>chi può vederlo</b>, <b>chi l'ha aperto</b>, scaricare, eliminare.</li>
     </ul>
     <div class="callout tip"><svg class="ci" viewBox="0 0 24 24"><use href="#i-info"/></svg><div>Chi carica il file e la direzione lo vedono comunque, oltre a chi rientra negli accessi scelti.</div></div>
+    <p>Un documento può anche essere allegato direttamente in chat. In quel caso, nella riga «Dove salvare» c'è l'opzione <span class="ui">Solo in chat</span>: se la scegli, il file resta nel messaggio e non entra nell'archivio.</p>
   </section>
 
   <section class="sec" id="chatmod">
@@ -251,6 +274,7 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
       <li><span class="ui">Scarica CSV</span>: esporta i messaggi della stanza.</li>
       <li><span class="ui">Svuota stanza</span>: cancella i messaggi della stanza.</li>
       <li>Puoi eliminare i messaggi; non puoi eliminare quelli di un'altra persona della direzione.</li>
+      <li>Vedi anche i <b>messaggi privati</b> («Visibile solo a X») scritti nelle stanze, oltre al mittente e al destinatario.</li>
     </ul>
   </section>
 
