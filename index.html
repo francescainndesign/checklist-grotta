@@ -963,7 +963,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v104';
+const APP_VERSION='v105';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let REPORTS=[];
@@ -1903,6 +1903,7 @@ async function postMsg(force){
   S.draft[room]=body;
   S.sending=true;render();
   try{
+    if(folder==='__chatonly__')await ensureChatFolder();
     let ids=[],j=0;
     for(const pf of pfs){
       const ext=(pf.name.split('.').pop()||'').toLowerCase();
@@ -1927,11 +1928,16 @@ async function postMsg(force){
 }
 
 /* ---------- ARCHIVIO ---------- */
+async function ensureChatFolder(){
+  if(FOLDERS.some(f=>f.id==='__chatonly__'))return;
+  const ins=await db.from('folders').insert({id:'__chatonly__',name:'(solo chat)',sort:99999,parent_id:null,settore:'condivisa'}).select().single();
+  if(ins.error)throw ins.error;FOLDERS.push(ins.data);
+}
 function foldersOrdered(){
   const vis=f=>can('bacheca_admin')||!f.settore||f.settore==='condivisa'||f.settore===((S.user&&S.user.settore)||'sala');
   const nameOf=f=>{const p=[];let c=f;while(c){p.unshift(c.name);c=c.parent_id?FOLDERS.find(x=>x.id===c.parent_id):null;}return p;};
   const out=[];
-  const walk=pid=>FOLDERS.filter(f=>(f.parent_id||null)===(pid||null)&&vis(f)).sort((a,b)=>(a.sort||0)-(b.sort||0)).forEach(f=>{const p=nameOf(f);out.push({f,depth:p.length-1,label:p.join(' \u203a ')});walk(f.id);});
+  const walk=pid=>FOLDERS.filter(f=>(f.parent_id||null)===(pid||null)&&f.id!=='__chatonly__'&&vis(f)).sort((a,b)=>(a.sort||0)-(b.sort||0)).forEach(f=>{const p=nameOf(f);out.push({f,depth:p.length-1,label:p.join(' \u203a ')});walk(f.id);});
   walk(null);return out;
 }
 function archiveBody(){
@@ -1941,7 +1947,7 @@ function archiveBody(){
   const adm=can('bacheca_admin');
   const groups=[['all','Tutti'],['pdf','PDF'],['doc','Documenti'],['xls','Fogli'],['img','Immagini'],['altro','Altro']];
   const folderVis=f=>can('bacheca_admin')||!f.settore||f.settore==='condivisa'||f.settore===(S.user.settore||'sala');
-  const childFolders=pid=>FOLDERS.filter(f=>(f.parent_id||null)===(pid||null)&&folderVis(f)).sort((a,b)=>(a.sort||0)-(b.sort||0));
+  const childFolders=pid=>FOLDERS.filter(f=>(f.parent_id||null)===(pid||null)&&f.id!=='__chatonly__'&&folderVis(f)).sort((a,b)=>(a.sort||0)-(b.sort||0));
   const folderCard=f=>{const n=folderFiles(f.id).length,sub=childFolders(f.id).length;
     const sb=(f.settore&&f.settore!=='condivisa')?`<span class="fsett">${settLabel(f.settore)}</span>`:'';
     return `<div class="fold" onclick="openFolder('${f.id}')"><i class="ti ti-folder"></i><div class="fn">${esc(f.name)}${sb}</div>
@@ -2943,7 +2949,7 @@ async function saveSettings(){
   for(const [k,val] of v){SET[k]=val;await db.from('settings').upsert({key:k,value:val});}
   render();alert('Impostazioni salvate.');}
 function foldersPane(){
-  const cards=FOLDERS.map(f=>{const n=FILES.filter(x=>x.folder===f.id).length;
+  const cards=FOLDERS.filter(f=>f.id!=='__chatonly__').map(f=>{const n=FILES.filter(x=>x.folder===f.id).length;
     return `<div class="u-card"><div class="u-top">
       <div class="av" style="${fill('eaf1ff|1e4fb0')}"><i class="ti ti-folder"></i></div>
       <div><div class="u-nm">${esc(f.name)}</div><div class="u-rl">${n} document${n===1?'o':'i'}</div></div>
