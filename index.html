@@ -961,7 +961,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v101';
+const APP_VERSION='v102';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let REPORTS=[];
@@ -3188,28 +3188,65 @@ async function ensureFolder(name,parentId,settore){
 async function buildReportPdf(r){
   await loadPdfLib();const JS=window.jspdf&&window.jspdf.jsPDF;if(!JS)throw new Error('libreria PDF non caricata');
   const doc=new JS({unit:'pt',format:'a4'});
-  const M=48,W=doc.internal.pageSize.getWidth(),ps=doc.internal.pageSize.getHeight(),maxw=W-M*2;let y=M;
-  const nl=h=>{y+=h;if(y>ps-M){doc.addPage();y=M;}};
-  const sec=t=>{nl(10);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30);doc.text(t,M,y);nl(6);doc.setDrawColor(220);doc.line(M,y,W-M,y);nl(12);};
-  const field=(l,v)=>{if(v==null||v==='')return;if(l){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(120);doc.text(String(l).toUpperCase(),M,y);nl(12);}
-    doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(25);
-    String(v).split('\n').forEach(par=>{doc.splitTextToSize(par,maxw).forEach(ln=>{doc.text(ln,M,y);nl(13.5);});});nl(5);};
-  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(20);doc.text('Report serata · Grotta Marcello',M,y);nl(20);
-  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(60);
+  const W=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),M=46,maxw=W-M*2;let y=0;
+  const C={dark:[26,35,48],gold:[201,164,99],txt:[31,38,49],mut:[123,131,143],line:[228,231,237],card:[246,247,249],
+    grey:[150,159,173],amber:[193,129,41],green:[42,122,88],white:[255,255,255]};
+  const sf=(c)=>doc.setFillColor(c[0],c[1],c[2]);const st=(c)=>doc.setTextColor(c[0],c[1],c[2]);const sd=(c)=>doc.setDrawColor(c[0],c[1],c[2]);
+  const ensure=h=>{if(y>PH-M-h){doc.addPage();y=M;}};
+  // ---- header band ----
+  sf(C.dark);doc.rect(0,0,W,104,'F');
+  st(C.gold);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('GROTTA MARCELLO',M,44,{charSpace:2.2});
+  st(C.white);doc.setFont('helvetica','bold');doc.setFontSize(23);doc.text('Report serata',M,74);
+  // date + responsabile pills (right aligned inside band)
   let dlabel=r.data_serata;try{dlabel=parseYmd(r.data_serata).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(e){}
-  doc.text(dlabel+'   ·   '+(r.user_name||''),M,y);nl(10);
-  sec('1 · Andamento serata');
-  field('Andamento',r.andamento);field('Picco reale',r.picco);field('Tempi morti',r.tempi_morti);field('La serata in una frase',r.frase);
-  const rg=Object.entries(r.ranghi||{}).map(([a,o])=>{o=o||{};const parts=[o.primo?('primo tavolo '+o.primo):'',o.ap?('Aperitivo '+o.ap):'',o.cena?('Cena '+o.cena):'',o.dopo?('Dopo cena '+o.dopo):''].filter(Boolean);return parts.length?[a,parts.join(' · ')]:null;}).filter(Boolean);
-  if(rg.length){sec('2 · Situazione per rango');rg.forEach(x=>field(x[0],x[1]));}
-  sec('3 · Staff');
+  dlabel=dlabel.charAt(0).toUpperCase()+dlabel.slice(1);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);st([206,212,222]);
+  doc.text(dlabel,M,94);
+  const resp=(r.user_name||'').trim();
+  if(resp){const rw=doc.getTextWidth(resp)+22;sf([42,53,68]);doc.roundedRect(W-M-rw,78,rw,20,10,10,'F');st(C.white);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(resp,W-M-rw+11,91.5);}
+  y=132;
+  // ---- helpers ----
+  const section=(n,t)=>{y+=18;ensure(42);sf(C.dark);doc.roundedRect(M,y-13,19,19,5,5,'F');st(C.white);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(String(n),M+9.5,y,{align:'center'});st(C.txt);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(t,M+28,y);y+=12;sd(C.line);doc.setLineWidth(.7);doc.line(M,y,W-M,y);y+=16;};
+  const field=(l,v)=>{if(v==null||String(v).trim()==='')return;doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+    const lines=[];String(v).split('\n').forEach(par=>doc.splitTextToSize(par,maxw).forEach(x=>lines.push(x)));
+    ensure(14+lines.length*13.5);
+    st(C.mut);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(String(l).toUpperCase(),M,y,{charSpace:.4});y+=13.5;
+    st(C.txt);doc.setFont('helvetica','normal');doc.setFontSize(10.5);lines.forEach(ln=>{doc.text(ln,M,y);y+=13.5;});
+    y+=9;};
+  const badgeColor=s=>s==='Pieno'?C.green:s==='Semipieno'?C.amber:C.grey;
+  const stateBadge=(x,yv,lbl,s)=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);st(C.mut);doc.text(lbl,x,yv);const lw=doc.getTextWidth(lbl)+5;
+    const bw=doc.getTextWidth(s)+13;sf(badgeColor(s));doc.roundedRect(x+lw,yv-9.5,bw,14,7,7,'F');st(C.white);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(s,x+lw+6.5,yv);return lw+bw+12;};
+  const highlight=(l,v)=>{if(!v)return;ensure(34);st(C.mut);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(String(l).toUpperCase(),M,y,{charSpace:.4});y+=15;
+    doc.setFont('helvetica','bold');doc.setFontSize(10.5);const bw=doc.getTextWidth(v)+20;sf(C.dark);doc.roundedRect(M,y-12,bw,18,9,9,'F');st(C.white);doc.text(v,M+10,y);y+=22;};
+  // ---- 1 ----
+  section(1,'Andamento serata');
+  highlight('Andamento',r.andamento);
+  field('Picco reale',r.picco);field('Tempi morti',r.tempi_morti);field('In una frase',r.frase);
+  // ---- 2 ranghi ----
+  const rg=Object.entries(r.ranghi||{}).map(([a,o])=>{o=o||{};return (o.primo||o.ap||o.cena||o.dopo)?[a,o]:null;}).filter(Boolean);
+  if(rg.length){section(2,'Situazione per rango');
+    rg.forEach(([a,o])=>{ensure(40);
+      sf(C.card);doc.roundedRect(M,y-13,maxw,o.ap||o.cena||o.dopo?40:24,7,7,'F');
+      st(C.txt);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(a,M+12,y);const nameW=doc.getTextWidth(a);
+      if(o.primo){st(C.mut);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('primo tavolo '+o.primo,M+12+nameW+12,y);}
+      if(o.ap||o.cena||o.dopo){let x=M+12,yy=y+17;['Aperitivo','ap','Cena','cena','Dopo','dopo'].forEach((v,i)=>{});
+        [['Aperitivo','ap'],['Cena','cena'],['Dopo cena','dopo']].forEach(([lbl,k])=>{if(o[k]){x+=stateBadge(x,yy,lbl,o[k]);}});
+        y+=40;}else{y+=24;}
+      y+=6;});
+  }
+  // ---- 3 staff ----
+  section(3,'Staff');
   field('Staff fisso',[r.staff_fisso,r.staff_fisso_dove].filter(Boolean).join(' · '));
-  field('Staff in eccedenza',[r.staff_ecc,r.staff_ecc_chi].filter(Boolean).join(' · '));
-  const ex=(r.extra||[]).map(e=>[e.nome,e.turno,e.effettivo,e.serviva,e.uscire,e.nota].filter(Boolean).join(' · ')).filter(Boolean);
+  field('In eccedenza',[r.staff_ecc,r.staff_ecc_chi].filter(Boolean).join(' · '));
+  const ex=(r.extra||[]).map(e=>[e.nome,e.turno,e.effettivo,e.serviva,e.uscire,e.nota].filter(Boolean).join('  ·  ')).filter(Boolean);
   if(ex.length)field('Extra',ex.join('\n'));
-  sec('4 · Problemi e tavoli');
-  field('Lamentele / storni',r.lamentele);field('Tempi cucina',r.tempi_cucina);field('Finiti in servizio',r.finiti);field('Tavolo Friends',r.friends);field('Tavolo Limbo',r.limbo);field('Guasti e segnalazioni',r.guasti);
-  if(r.comunicazioni){sec('5 · Comunicazioni e decisioni');field('',r.comunicazioni);}
+  // ---- 4 ----
+  const p4=[['Lamentele / storni',r.lamentele],['Tempi cucina',r.tempi_cucina],['Finiti in servizio',r.finiti],['Tavolo Friends',r.friends],['Tavolo Limbo',r.limbo],['Guasti e segnalazioni',r.guasti]].filter(x=>x[1]&&String(x[1]).trim());
+  if(p4.length){section(4,'Problemi e tavoli');p4.forEach(x=>field(x[0],x[1]));}
+  // ---- 5 ----
+  if(r.comunicazioni&&String(r.comunicazioni).trim()){section(5,'Comunicazioni e decisioni');doc.setFont('helvetica','normal');doc.setFontSize(10.5);st(C.txt);String(r.comunicazioni).split('\n').forEach(par=>doc.splitTextToSize(par,maxw).forEach(ln=>{ensure(14);doc.text(ln,M,y);y+=14;}));}
+  // footer
+  const pc=doc.internal.getNumberOfPages();for(let i=1;i<=pc;i++){doc.setPage(i);st(C.mut);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Grotta Marcello · Report serata',M,PH-24);doc.text(i+'/'+pc,W-M,PH-24,{align:'right'});}
   return doc.output('blob');
 }
 async function archiveReportPdf(r){
