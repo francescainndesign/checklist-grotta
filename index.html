@@ -961,7 +961,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v100';
+const APP_VERSION='v101';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
 let REPORTS=[];
@@ -1037,6 +1037,7 @@ const unreadAllTotal=()=>myRooms().reduce((n,r)=>n+unreadAllIn(r.id).length,0);
 const canSeeFile=f=>{
   if(f.vis==='all')return true;
   if(!S.user)return false;
+  if(f.vis==='direzione')return can('utenti')||can('bacheca_admin')||can('controllo');
   if(can('bacheca_admin'))return true;
   if(f.byId===S.user.id)return true;
   if(f.vis==='room'&&f.room&&myRooms().some(r=>r.id===f.room))return true;
@@ -3144,9 +3145,10 @@ async function saveReport(){
   if(S.reportBusy)return;S.reportBusy=true;render();
   const row={data_serata:d.data,user_id:S.user.id,user_name:S.user.nm,andamento:d.andamento||null,picco:d.picco||null,tempi_morti:d.tempi_morti||null,frase:d.frase||null,ranghi:d.ranghi||{},staff_fisso:d.staff_fisso||null,staff_fisso_dove:d.staff_fisso_dove||null,staff_ecc:d.staff_ecc||null,staff_ecc_chi:d.staff_ecc_chi||null,extra:(d.extra||[]).filter(e=>e.nome||e.turno||e.nota),lamentele:d.lamentele||null,tempi_cucina:d.tempi_cucina||null,finiti:d.finiti||null,friends:d.friends||null,limbo:d.limbo||null,guasti:d.guasti||null,comunicazioni:d.comunicazioni||null};
   const ok=await save(db.from('reports').insert(row),'salvare il report');
-  S.reportBusy=false;
-  if(!ok){render();return;}
-  S.reportEdit=null;S.reportDraft=null;try{await loadReports();}catch(e){}render();
+  if(!ok){S.reportBusy=false;render();return;}
+  try{await archiveReportPdf(row);}catch(e){alert('Report salvato. Non ho potuto creare il PDF nell’archivio: '+((e&&e.message)||e));}
+  S.reportBusy=false;S.reportEdit=null;S.reportDraft=null;
+  try{await loadReports();}catch(e){}try{await loadFiles();}catch(e){}render();
 }
 async function delReport(id){if(!confirm('Eliminare questo report?'))return;const ok=await save(db.from('reports').delete().eq('id',id),'eliminare il report');if(!ok)return;S.reportEdit=null;try{await loadReports();}catch(e){}render();}
 
@@ -3171,6 +3173,58 @@ function reportReadView(id){
       ${r.comunicazioni?`<div class="rep-sec"><div class="rep-sh">5 · Comunicazioni e decisioni</div><div class="rd-v">${esc(r.comunicazioni).replace(/\n/g,'<br>')}</div></div>`:''}
       ${adm?`<button class="rep-delr" onclick="delReport('${r.id}')"><i class="ti ti-trash"></i> Elimina report</button>`:''}
     </div>`;
+}
+
+/* ---------- Report serata: PDF + archiviazione ---------- */
+const MESI_IT=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+async function ensureFolder(name,parentId,settore){
+  let f=FOLDERS.find(x=>String(x.name||'').trim().toLowerCase()===String(name).trim().toLowerCase()&&(x.parent_id||null)===(parentId||null));
+  if(f)return f;
+  const id='f'+Date.now()+Math.floor(Math.random()*1000);
+  const ins=await db.from('folders').insert({id,name,sort:FOLDERS.length+1,parent_id:parentId||null,settore:settore||'condivisa'}).select().single();
+  if(ins.error)throw ins.error;
+  FOLDERS.push(ins.data);return ins.data;
+}
+async function buildReportPdf(r){
+  await loadPdfLib();const JS=window.jspdf&&window.jspdf.jsPDF;if(!JS)throw new Error('libreria PDF non caricata');
+  const doc=new JS({unit:'pt',format:'a4'});
+  const M=48,W=doc.internal.pageSize.getWidth(),ps=doc.internal.pageSize.getHeight(),maxw=W-M*2;let y=M;
+  const nl=h=>{y+=h;if(y>ps-M){doc.addPage();y=M;}};
+  const sec=t=>{nl(10);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30);doc.text(t,M,y);nl(6);doc.setDrawColor(220);doc.line(M,y,W-M,y);nl(12);};
+  const field=(l,v)=>{if(v==null||v==='')return;if(l){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(120);doc.text(String(l).toUpperCase(),M,y);nl(12);}
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(25);
+    String(v).split('\n').forEach(par=>{doc.splitTextToSize(par,maxw).forEach(ln=>{doc.text(ln,M,y);nl(13.5);});});nl(5);};
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(20);doc.text('Report serata · Grotta Marcello',M,y);nl(20);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(60);
+  let dlabel=r.data_serata;try{dlabel=parseYmd(r.data_serata).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(e){}
+  doc.text(dlabel+'   ·   '+(r.user_name||''),M,y);nl(10);
+  sec('1 · Andamento serata');
+  field('Andamento',r.andamento);field('Picco reale',r.picco);field('Tempi morti',r.tempi_morti);field('La serata in una frase',r.frase);
+  const rg=Object.entries(r.ranghi||{}).map(([a,o])=>{o=o||{};const parts=[o.primo?('primo tavolo '+o.primo):'',o.ap?('Aperitivo '+o.ap):'',o.cena?('Cena '+o.cena):'',o.dopo?('Dopo cena '+o.dopo):''].filter(Boolean);return parts.length?[a,parts.join(' · ')]:null;}).filter(Boolean);
+  if(rg.length){sec('2 · Situazione per rango');rg.forEach(x=>field(x[0],x[1]));}
+  sec('3 · Staff');
+  field('Staff fisso',[r.staff_fisso,r.staff_fisso_dove].filter(Boolean).join(' · '));
+  field('Staff in eccedenza',[r.staff_ecc,r.staff_ecc_chi].filter(Boolean).join(' · '));
+  const ex=(r.extra||[]).map(e=>[e.nome,e.turno,e.effettivo,e.serviva,e.uscire,e.nota].filter(Boolean).join(' · ')).filter(Boolean);
+  if(ex.length)field('Extra',ex.join('\n'));
+  sec('4 · Problemi e tavoli');
+  field('Lamentele / storni',r.lamentele);field('Tempi cucina',r.tempi_cucina);field('Finiti in servizio',r.finiti);field('Tavolo Friends',r.friends);field('Tavolo Limbo',r.limbo);field('Guasti e segnalazioni',r.guasti);
+  if(r.comunicazioni){sec('5 · Comunicazioni e decisioni');field('',r.comunicazioni);}
+  return doc.output('blob');
+}
+async function archiveReportPdf(r){
+  const top=FOLDERS.find(x=>String(x.name||'').trim().toLowerCase()==='report'&&!x.parent_id)||await ensureFolder('Report',null,'condivisa');
+  const serv=await ensureFolder('Report di servizio',top.id,top.settore||'condivisa');
+  let d;try{d=parseYmd(r.data_serata);}catch(e){d=new Date();}
+  const mfolder=await ensureFolder(MESI_IT[d.getMonth()]+' '+d.getFullYear(),serv.id,serv.settore||'condivisa');
+  const blob=await buildReportPdf(r);
+  const safe=String(r.user_name||'report').replace(/[^\w]+/g,'_');
+  const fname='Report '+r.data_serata+(r.user_name?(' - '+r.user_name):'')+'.pdf';
+  const path='report/'+Date.now()+'-'+safe+'.pdf';
+  const up=await db.storage.from('documenti').upload(path,blob,{contentType:'application/pdf'});
+  if(up.error)throw up.error;
+  const ins=await db.from('files').insert({room_id:'comune',path,name:fname,ext:'pdf',size:blob.size,folder_id:mfolder.id,visibility:'direzione',user_id:S.user.id,user_name:S.user.nm});
+  if(ins.error)throw ins.error;
 }
 
 function openResetPin(id){S.resetPinFor=(S.resetPinFor===id?null:id);render();}
