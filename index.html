@@ -304,6 +304,46 @@
   .ntf-hour{font-size:13px;color:var(--tx-2);padding:2px 4px 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ntf-hour select{font:inherit;font-size:14px;font-weight:600;border:0.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);color:var(--tx)}
   .ag-tools{display:flex;flex-wrap:wrap;gap:8px}
+  .rep-new{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:var(--acc);color:#fff;border:0;border-radius:11px;padding:13px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;margin-bottom:14px}
+  .rep-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:0.5px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:8px;cursor:pointer;color:var(--tx)}
+  .rep-dt{flex:0 0 auto;font-weight:600;font-size:13px;text-transform:capitalize}
+  .rep-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rep-mid b{font-size:14px}
+  .rep-mid span{font-size:12px;color:var(--tx-2)}
+  .rep-go{color:var(--tx-3);font-size:18px;flex:0 0 auto}
+  .rep-form{display:flex;flex-direction:column;gap:14px;padding-bottom:30px}
+  .rep-head{background:var(--card);border:0.5px solid var(--line);border-radius:12px;padding:14px}
+  .rep-l{font-size:12px;color:var(--tx-2);font-weight:600;margin:10px 0 5px}
+  .rep-l:first-child{margin-top:0}
+  .rep-ro{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500}
+  .rep-sec{background:var(--card);border:0.5px solid var(--line);border-radius:12px;padding:14px}
+  .rep-sh{font-family:var(--font-d,inherit);font-weight:600;font-size:14.5px;margin-bottom:4px}
+  .rep-in,.rep-ta{width:100%;border:0.5px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:14px;background:var(--bg,var(--card));color:var(--tx)}
+  .rep-ta{min-height:64px;resize:vertical;line-height:1.4}
+  .chips.sm{gap:5px;margin-top:3px}
+  .chips.sm .chip{font-size:12px;padding:4px 10px}
+  .rep-areas{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .rep-area{border:0.5px solid var(--line);border-radius:10px;padding:11px}
+  .rep-area-h{font-weight:600;font-size:13.5px;margin-bottom:7px}
+  .rep-ph{display:flex;align-items:center;gap:9px;margin-top:7px;flex-wrap:wrap}
+  .rep-phl{flex:0 0 72px;font-size:12px;color:var(--tx-2)}
+  .rep-extras{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .rep-extra{border:0.5px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px}
+  .rep-none{font-size:12.5px;color:var(--tx-3)}
+  .rep-add{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:var(--acc-bg);color:var(--acc);border:0;border-radius:9px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-top:10px}
+  .rep-delx{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:#c0392b;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:2px}
+  .rep-save{display:flex;gap:10px;position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--page) 30%)}
+  .rep-save button{flex:1 1 0;border:0;border-radius:11px;padding:13px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+  .rep-cancel{background:var(--card);border:0.5px solid var(--line)!important;color:var(--tx)}
+  .rep-ok{background:var(--acc);color:#fff}
+  .rep-ok:disabled{opacity:.6}
+  .rep-read{display:flex;flex-direction:column;gap:14px;padding-bottom:30px}
+  .rd-row{display:flex;gap:10px;padding:7px 0;border-top:0.5px solid var(--line)}
+  .rd-row:first-of-type{border-top:0}
+  .rd-l{flex:0 0 120px;font-size:12.5px;color:var(--tx-2);font-weight:600}
+  .rd-v{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.45}
+  .rep-delr{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:#c0392b;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 2px}
+
   .ag-choice{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:6px auto 0}
   .ag-ch{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:0.5px solid var(--line);border-radius:14px;padding:15px 16px;cursor:pointer;color:var(--tx)}
   .ag-ch-ic{flex:0 0 auto;width:42px;height:42px;border-radius:11px;background:var(--acc-bg);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:21px}
@@ -921,9 +961,10 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v99';
+const APP_VERSION='v100';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={};
+let REPORTS=[];
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   room:'comune',bacFilter:'all',
   settore:null,edTurno:null,mentOpen:false,turnoView:null,turnoManage:false,turnoPick:false,turnoFilter:'',asgWeek:null,asgDraft:{},ctrlTurno:null,ctrlSpu:null,_turniErr:null,
@@ -932,7 +973,7 @@ let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   accessFor:null,accVis:'all',accU:[],accR:[],accRm:[],pendUploadFiles:null,
   edArea:null,edPhase:null,moveOpen:null,moveArea:null,movePhase:null,
   viewer:null,viewerState:'idle',viewerPages:[],viewerErr:'',logFor:null,
-  draft:{},justRead:[],checking:false,planWeek:null,resetPinFor:null,pinMsg:''};
+  draft:{},justRead:[],checking:false,planWeek:null,resetPinFor:null,pinMsg:'',reportEdit:null,reportDraft:null,reportBusy:false};
 const $=id=>document.getElementById(id);
 const PALETTE=['e6f1fb|185fa5','e7f4ee|0f6e56','fbf1de|b5730f','f2ecfb|6a4bb0','fbe9ef|a3355a'];
 const fill=a=>{const[bg,fg]=(a||'e6f1fb|185fa5').split('|');return`background:#${bg};color:#${fg}`;};
@@ -1036,6 +1077,7 @@ async function loadAll(){
   await loadMessages();await loadFiles();try{await loadReactions();}catch(e){REACTIONS=[];}await loadChecks();applyChecks();await loadServiceDays();
   try{await loadTurni();await loadAssign();await loadSpunte();S._turniErr=null;}
   catch(e){BLK={};TRN={};ASG={};SPU={};S._turniErr=(e&&e.message)||String(e);}
+  try{await loadReports();}catch(e){REPORTS=[];}
 }
 async function loadTurni(){
   const [bl,bv,tu,tb,tx]=await Promise.all([
@@ -1314,9 +1356,9 @@ function tabsFor(u){const off=checklistsOff();const p=effPowers(u);const nock=(u
   if(!off&&!nock)t.push('check');
   if(!off&&!nock&&p.includes('controllo'))t.push('controllo');
   t.push('archivio');
-  if(p.includes('utenti'))t.push('utenti');t.push('profilo');return t;}
+  if(p.includes('utenti'))t.push('utenti');if(p.includes('report'))t.push('report');t.push('profilo');return t;}
 const ICO={check:['ti-checklist','Checklist'],bacheca:['ti-message-circle','Chat'],archivio:['ti-folder','Archivio'],
-  controllo:['ti-eye','Controllo'],utenti:['ti-settings','Gestione'],profilo:['ti-user','Profilo']};
+  controllo:['ti-eye','Controllo'],report:['ti-file-text','Report'],utenti:['ti-settings','Gestione'],profilo:['ti-user','Profilo']};
 function homeView(){
   const u=S.user,tl=tabsFor(u);
   const hasChat=tl.includes('bacheca'),hasCheck=tl.includes('check');
@@ -1347,7 +1389,7 @@ function appView(){
   let c='';
   if(S.tab==='check')c=checkView();else if(S.tab==='bacheca')c=bachecaView();
   else if(S.tab==='archivio')c=archivioView();
-  else if(S.tab==='controllo')c=controlloView();else if(S.tab==='utenti')c=adminView();else c=profiloView();
+  else if(S.tab==='report')c=reportView();else if(S.tab==='controllo')c=controlloView();else if(S.tab==='utenti')c=adminView();else c=profiloView();
   const nav=tabsFor(u).map(t=>`<button class="nv ${S.tab===t?'on':''}" onclick="go('${t}')">
     <i class="ti ${ICO[t][0]}"></i>${ICO[t][1]}${t==='bacheca'?chatBadge:''}</button>`).join('');
   const tabs=tabsFor(u).map(t=>`<button class="tab ${S.tab===t?'on':''}" onclick="go('${t}')">
@@ -2334,7 +2376,7 @@ async function exportPdf(model,sett){
 
 
 /* ---------- AMMINISTRAZIONE (solo direzione) ---------- */
-const POWERS=[['controllo','Controllo'],['utenti','Gestione utenti'],['bacheca_admin','Bacheca: export/svuota/elimina file']];
+const POWERS=[['controllo','Controllo'],['utenti','Gestione utenti'],['bacheca_admin','Bacheca: export/svuota/elimina file'],['report','Report serata']];
 /* ---------- EDITOR CHECKLIST A TURNI (direzione) ---------- */
 const metaRow=(l,v,fn)=>`<div class="te-mr" onclick="${fn}"><span class="te-ml">${esc(l)}</span><span class="te-mv">${esc(v)}</span><i class="ti ti-pencil"></i></div>`;
 function vociRow(bloccoId,v,j,count,kind,code){
@@ -3004,6 +3046,133 @@ async function createUser(){
   if(d.length)await save(db.from('user_areas').insert(d.map(a=>({user_id:id,area_id:a}))),'assegnare le checklist');
   $('nuNm').value='';$('nuPin').value='';await loadAll();render();}
 async function renameUser(id){const u=USERS.find(x=>x.id===id);const v=prompt('Nome della persona',u?u.nm:'');if(v===null)return;const nm=v.trim();if(!nm)return;const ini=nm.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();if(!await save(db.from('app_users').update({name:nm,initials:ini}).eq('id',id),'rinominare la persona'))return;await loadAll();render();}
+
+/* ---------- Report serata ---------- */
+const RANGHI_AREE=['Dehoor','Spose','Grotta','Grotta Alta SX','Grotta Alta DX'];
+const STATI_SALA=['Vuoto','Semipieno','Pieno'];
+const ANDAMENTI=['Pieno','Semipieno','Regolare','Tranquillo','Vuoto'];
+const STAFF_FISSO=['Giusto','Uno in più','Uno in meno'];
+function blankReportDraft(){const r={data:serviceDate(),andamento:'',picco:'',tempi_morti:'',frase:'',ranghi:{},staff_fisso:'',staff_fisso_dove:'',staff_ecc:'',staff_ecc_chi:'',extra:[],lamentele:'',tempi_cucina:'',finiti:'',friends:'',limbo:'',guasti:'',comunicazioni:''};RANGHI_AREE.forEach(a=>r.ranghi[a]={primo:'',ap:'',cena:'',dopo:''});return r;}
+async function loadReports(){const {data,error}=await db.from('reports').select('*').order('data_serata',{ascending:false}).order('created_at',{ascending:false});if(error)throw error;REPORTS=data||[];}
+function newReport(){S.reportDraft=blankReportDraft();S.reportEdit='new';render();}
+function openReport(id){S.reportEdit=id;render();}
+function backReport(){S.reportEdit=null;S.reportDraft=null;render();}
+function repDataLbl(ds){try{return parseYmd(ds).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});}catch(e){return ds;}}
+
+function reportView(){
+  if(S.reportEdit==='new')return reportFormView();
+  if(S.reportEdit)return reportReadView(S.reportEdit);
+  const list=REPORTS.length?REPORTS.map(r=>`<button class="rep-row" onclick="openReport('${r.id}')">
+      <div class="rep-dt">${esc(repDataLbl(r.data_serata))}</div>
+      <div class="rep-mid"><b>${esc(r.user_name||'')}</b>${r.andamento?`<span>${esc(r.andamento)}</span>`:''}</div>
+      <i class="ti ti-chevron-right rep-go"></i></button>`).join('')
+    :`<div class="empty"><i class="ti ti-file-text"></i><b>Ancora nessun report</b>Compila il primo report di fine serata.</div>`;
+  return hdr('<i class="ti ti-file-text"></i>Report serata','Fine turno','','',
+      `<button class="icon-btn" onclick="newReport()" aria-label="Nuovo report"><i class="ti ti-plus"></i></button>`)
+    +`<div class="pane"><button class="rep-new" onclick="newReport()"><i class="ti ti-plus"></i> Nuovo report</button>${list}</div>`;
+}
+
+function reportFormView(){
+  const d=S.reportDraft,u=S.user;
+  const ta=(k,ph)=>`<textarea class="rep-ta" placeholder="${esc(ph||'')}" oninput="S.reportDraft.${k}=this.value">${esc(d[k]||'')}</textarea>`;
+  const inp=(k,ph)=>`<input class="rep-in" placeholder="${esc(ph||'')}" value="${esc(d[k]||'')}" oninput="S.reportDraft.${k}=this.value">`;
+  const chips=(k,opts)=>`<div class="chips">`+opts.map(o=>`<span class="chip ${d[k]===o?'on':''}" onclick="S.reportDraft.${k}=(S.reportDraft.${k}===this.textContent?'':this.textContent);render()">${esc(o)}</span>`).join('')+`</div>`;
+  const lbl=t=>`<div class="rep-l">${t}</div>`;
+  const ranghi=RANGHI_AREE.map(a=>{const r=d.ranghi[a]||{};
+    const ph=(key,t)=>`<div class="rep-ph"><span class="rep-phl">${t}</span><div class="chips sm">`+STATI_SALA.map(s=>`<span class="chip ${r[key]===s?'on':''}" onclick="S.reportDraft.ranghi['${a}'].${key}=(S.reportDraft.ranghi['${a}'].${key}===this.textContent?'':this.textContent);render()">${esc(s)}</span>`).join('')+`</div></div>`;
+    return `<div class="rep-area"><div class="rep-area-h">${esc(a)}</div>
+      <input class="rep-in" placeholder="Primo tavolo (ora)" value="${esc(r.primo||'')}" oninput="S.reportDraft.ranghi['${a}'].primo=this.value">
+      ${ph('ap','Aperitivo')}${ph('cena','Cena')}${ph('dopo','Dopo cena')}</div>`;}).join('');
+  const extra=(d.extra||[]).map((e,i)=>`<div class="rep-extra">
+      <input class="rep-in" placeholder="Nome" value="${esc(e.nome||'')}" oninput="S.reportDraft.extra[${i}].nome=this.value">
+      <input class="rep-in" placeholder="Turno (es. 19:30/23:00)" value="${esc(e.turno||'')}" oninput="S.reportDraft.extra[${i}].turno=this.value">
+      <input class="rep-in" placeholder="Orario effettivo" value="${esc(e.effettivo||'')}" oninput="S.reportDraft.extra[${i}].effettivo=this.value">
+      <div class="chips sm"><span class="chip ${e.serviva==='Sì'?'on':''}" onclick="S.reportDraft.extra[${i}].serviva='Sì';render()">Serviva</span><span class="chip ${e.serviva==='No'?'on':''}" onclick="S.reportDraft.extra[${i}].serviva='No';render()">Non serviva</span></div>
+      <input class="rep-in" placeholder="Poteva uscire prima?" value="${esc(e.uscire||'')}" oninput="S.reportDraft.extra[${i}].uscire=this.value">
+      <input class="rep-in" placeholder="Nota" value="${esc(e.nota||'')}" oninput="S.reportDraft.extra[${i}].nota=this.value">
+      <button class="rep-delx" onclick="S.reportDraft.extra.splice(${i},1);render()"><i class="ti ti-trash"></i> Togli questo</button>
+    </div>`).join('');
+  const busy=S.reportBusy;
+  return hdr('<i class="ti ti-file-text"></i>Nuovo report','Fine turno','','',
+      `<button class="icon-btn" onclick="backReport()" aria-label="Chiudi"><i class="ti ti-x"></i></button>`)
+    +`<div class="pane rep-form">
+      <div class="rep-head">
+        ${lbl('Data serata')}<input type="date" class="rep-in" value="${esc(d.data)}" oninput="S.reportDraft.data=this.value">
+        ${lbl('Responsabile')}<div class="rep-ro"><span class="mini" style="${fill(u.c)}">${u.ini}</span>${esc(u.nm)}</div>
+      </div>
+
+      <div class="rep-sec"><div class="rep-sh">1 · Andamento serata</div>
+        ${lbl('Andamento')}${chips('andamento',ANDAMENTI)}
+        ${lbl('Picco reale (orari)')}${inp('picco','es. 19:30 / 21:30')}
+        ${lbl('Tempi morti')}${inp('tempi_morti','es. dalle 18:00 alle 19:15')}
+        ${lbl('La serata in una frase')}${ta('frase','Com’è andata, in breve')}
+      </div>
+
+      <div class="rep-sec"><div class="rep-sh">2 · Situazione per rango</div>
+        <div class="rep-areas">${ranghi}</div>
+      </div>
+
+      <div class="rep-sec"><div class="rep-sh">3 · Staff</div>
+        ${lbl('Staff fisso')}${chips('staff_fisso',STAFF_FISSO)}
+        ${lbl('Dove')}${inp('staff_fisso_dove','dove serviva / mancava')}
+        ${lbl('Staff in eccedenza')}${inp('staff_ecc','es. Nessuno, 1 persona')}
+        ${lbl('Chi, dove, da che ora')}${inp('staff_ecc_chi','')}
+        ${lbl('Extra')}
+        <div class="rep-extras">${extra||'<div class="rep-none">Nessun extra.</div>'}</div>
+        <button class="rep-add" onclick="S.reportDraft.extra.push({nome:'',turno:'',effettivo:'',serviva:'',uscire:'',nota:''});render()"><i class="ti ti-plus"></i> Aggiungi extra</button>
+      </div>
+
+      <div class="rep-sec"><div class="rep-sh">4 · Problemi e tavoli</div>
+        ${lbl('Lamentele / storni')}${ta('lamentele','')}
+        ${lbl('Tempi cucina')}${inp('tempi_cucina','')}
+        ${lbl('Finiti in servizio')}${inp('finiti','piatti finiti durante il servizio')}
+        ${lbl('Tavolo Friends')}${ta('friends','')}
+        ${lbl('Tavolo Limbo')}${ta('limbo','')}
+        ${lbl('Guasti e segnalazioni')}${ta('guasti','')}
+      </div>
+
+      <div class="rep-sec"><div class="rep-sh">5 · Comunicazioni e decisioni</div>
+        ${ta('comunicazioni','')}
+      </div>
+
+      <div class="rep-save"><button onclick="backReport()" class="rep-cancel">Annulla</button><button onclick="saveReport()" class="rep-ok" ${busy?'disabled':''}>${busy?'Salvo…':'Salva report'}</button></div>
+    </div>`;
+}
+
+async function saveReport(){
+  const d=S.reportDraft;if(!d||!d.data){alert('Metti la data della serata.');return;}
+  if(S.reportBusy)return;S.reportBusy=true;render();
+  const row={data_serata:d.data,user_id:S.user.id,user_name:S.user.nm,andamento:d.andamento||null,picco:d.picco||null,tempi_morti:d.tempi_morti||null,frase:d.frase||null,ranghi:d.ranghi||{},staff_fisso:d.staff_fisso||null,staff_fisso_dove:d.staff_fisso_dove||null,staff_ecc:d.staff_ecc||null,staff_ecc_chi:d.staff_ecc_chi||null,extra:(d.extra||[]).filter(e=>e.nome||e.turno||e.nota),lamentele:d.lamentele||null,tempi_cucina:d.tempi_cucina||null,finiti:d.finiti||null,friends:d.friends||null,limbo:d.limbo||null,guasti:d.guasti||null,comunicazioni:d.comunicazioni||null};
+  const ok=await save(db.from('reports').insert(row),'salvare il report');
+  S.reportBusy=false;
+  if(!ok){render();return;}
+  S.reportEdit=null;S.reportDraft=null;try{await loadReports();}catch(e){}render();
+}
+async function delReport(id){if(!confirm('Eliminare questo report?'))return;const ok=await save(db.from('reports').delete().eq('id',id),'eliminare il report');if(!ok)return;S.reportEdit=null;try{await loadReports();}catch(e){}render();}
+
+function reportReadView(id){
+  const r=REPORTS.find(x=>x.id===id);if(!r)return backReport(),'';
+  const row=(t,v)=>v?`<div class="rd-row"><div class="rd-l">${t}</div><div class="rd-v">${esc(v).replace(/\n/g,'<br>')}</div></div>`:'';
+  const ranghi=Object.entries(r.ranghi||{}).map(([a,o])=>{const parts=[o.primo?('primo tavolo '+o.primo):'',o.ap?('Aperitivo '+o.ap):'',o.cena?('Cena '+o.cena):'',o.dopo?('Dopo cena '+o.dopo):''].filter(Boolean);return parts.length?`<div class="rd-row"><div class="rd-l">${esc(a)}</div><div class="rd-v">${esc(parts.join(' · '))}</div></div>`:'';}).join('');
+  const extra=(r.extra||[]).map(e=>`<div class="rd-v">${esc([e.nome,e.turno,e.effettivo,e.serviva,e.uscire,e.nota].filter(Boolean).join(' · '))}</div>`).join('');
+  const adm=can('utenti')||can('report');
+  return hdr('<i class="ti ti-file-text"></i>'+esc(repDataLbl(r.data_serata)),'Report serata',esc(r.user_name||''),'',
+      `<button class="icon-btn" onclick="backReport()" aria-label="Indietro"><i class="ti ti-chevron-left"></i></button>`)
+    +`<div class="pane rep-read">
+      <div class="rep-sec"><div class="rep-sh">1 · Andamento serata</div>
+        ${row('Andamento',r.andamento)}${row('Picco reale',r.picco)}${row('Tempi morti',r.tempi_morti)}${row('La serata in una frase',r.frase)}</div>
+      ${ranghi?`<div class="rep-sec"><div class="rep-sh">2 · Situazione per rango</div>${ranghi}</div>`:''}
+      <div class="rep-sec"><div class="rep-sh">3 · Staff</div>
+        ${row('Staff fisso',[r.staff_fisso,r.staff_fisso_dove].filter(Boolean).join(' · '))}
+        ${row('Staff in eccedenza',[r.staff_ecc,r.staff_ecc_chi].filter(Boolean).join(' · '))}
+        ${extra?`<div class="rd-row"><div class="rd-l">Extra</div><div class="rd-v">${extra}</div></div>`:''}</div>
+      <div class="rep-sec"><div class="rep-sh">4 · Problemi e tavoli</div>
+        ${row('Lamentele / storni',r.lamentele)}${row('Tempi cucina',r.tempi_cucina)}${row('Finiti in servizio',r.finiti)}${row('Tavolo Friends',r.friends)}${row('Tavolo Limbo',r.limbo)}${row('Guasti e segnalazioni',r.guasti)}</div>
+      ${r.comunicazioni?`<div class="rep-sec"><div class="rep-sh">5 · Comunicazioni e decisioni</div><div class="rd-v">${esc(r.comunicazioni).replace(/\n/g,'<br>')}</div></div>`:''}
+      ${adm?`<button class="rep-delr" onclick="delReport('${r.id}')"><i class="ti ti-trash"></i> Elimina report</button>`:''}
+    </div>`;
+}
+
 function openResetPin(id){S.resetPinFor=(S.resetPinFor===id?null:id);render();}
 function closeResetPin(){S.resetPinFor=null;render();}
 async function doResetPin(id){
