@@ -264,6 +264,22 @@
   .te-vadd button{font:inherit;font-size:12px;border:0.5px dashed var(--line);background:none;color:var(--tx-2);border-radius:7px;padding:5px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
   .te-noblk{font-size:12.5px;color:var(--tx-3);padding:8px 2px}
   .te-addblk{display:block;width:100%;font:inherit;font-size:13px;border:0.5px dashed var(--line);background:none;color:var(--tx-2);border-radius:9px;padding:9px;cursor:pointer;margin-top:4px}
+  .te-blkuse{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:#1e4fb0;background:var(--acc-bg);border-radius:5px;padding:1px 6px;margin-left:7px;vertical-align:middle}
+  .bp-ov{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(19,26,39,.5);padding:0}
+  .bp-card{background:var(--card);width:100%;max-width:520px;max-height:82vh;border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.26)}
+  @media(min-width:560px){.bp-ov{align-items:center}.bp-card{border-radius:18px}}
+  .bp-h{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+  .bp-x{background:none;border:none;color:var(--tx-2);font-size:20px;cursor:pointer;padding:2px 4px;display:inline-flex}
+  .bp-sub{font-size:12.5px;color:var(--tx-3);margin:1px 0 12px}
+  .bp-new{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;font:inherit;font-size:14px;font-weight:600;border:none;background:var(--acc);color:#fff;border-radius:11px;padding:12px;cursor:pointer}
+  .bp-lbl{font-size:11.5px;color:var(--tx-3);text-align:center;margin:13px 0 9px;text-transform:uppercase;letter-spacing:.04em}
+  .bp-srch{font:inherit;font-size:14px;width:100%;box-sizing:border-box;border:0.5px solid var(--line);background:var(--bg);color:var(--tx);border-radius:10px;padding:10px 12px;margin-bottom:9px}
+  .bp-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1}
+  .bp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;border:0.5px solid var(--line);background:var(--bg);color:var(--tx);border-radius:10px;padding:11px 13px;cursor:pointer}
+  .bp-row:active{background:var(--acc-bg)}
+  .bp-nm{font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bp-meta{font-size:11.5px;color:var(--tx-3);flex:0 0 auto}
+  .bp-none{font-size:13px;color:var(--tx-3);text-align:center;padding:22px 0}
   .te-delt{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;color:#c0392b;background:none;border:none;cursor:pointer;margin-top:14px;padding:4px 0}
   .subtabs::-webkit-scrollbar{height:0}
   .st{flex-shrink:0}
@@ -967,9 +983,9 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v106';
+const APP_VERSION='v107';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
-let BLK={},TRN={},ASG={},SPU={};
+let BLK={},TRN={},ASG={},SPU={},BLKUSE={};
 let REPORTS=[];
 let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   room:'comune',bacFilter:'all',
@@ -1102,6 +1118,7 @@ async function loadTurni(){
   (tb.data||[]).forEach(r=>{const t=TRN[r.turno_codice];if(!t)return;
     const extra=(ex[r.turno_codice+'|'+r.blocco_id]||[]).slice().sort((a,c)=>a.sort-c.sort);
     t.blocks.push({id:r.id,blocco_id:r.blocco_id,sort:r.sort,orario:r.orario,nota:r.nota,extra});});
+  BLKUSE={};(tb.data||[]).forEach(r=>{BLKUSE[r.blocco_id]=(BLKUSE[r.blocco_id]||0)+1;});
   Object.values(TRN).forEach(t=>t.blocks.sort((a,c)=>a.sort-c.sort));
 }
 async function loadAssign(){const {data,error}=await db.from('assegnazioni').select('*');if(error)throw error;ASG={};(data||[]).forEach(r=>ASG[r.data+'|'+r.user_id]=r.turno_codice);}
@@ -2411,7 +2428,7 @@ function blockEditor(t,b,i){
   const voci=(blk.voci||[]).map((v,j)=>vociRow(blk.id,v,j,blk.voci.length,'voce')).join('');
   const extra=(b.extra||[]).map((v,j)=>vociRow(b.blocco_id,v,j,b.extra.length,'extra',t.codice)).join('');
   return `<div class="te-blk">
-    <div class="te-blkh"><span class="te-blkn" onclick="editBlockName('${blk.id}')">${esc(blk.nome)} <i class="ti ti-pencil"></i></span>
+    <div class="te-blkh"><span class="te-blkn" onclick="editBlockName('${blk.id}')">${esc(blk.nome)} <i class="ti ti-pencil"></i></span>${(BLKUSE[blk.id]||0)>1?`<span class="te-blkuse" title="Questo blocco è usato in ${BLKUSE[blk.id]} checklist: le modifiche alle voci valgono per tutte"><i class="ti ti-link"></i> ${BLKUSE[blk.id]}</span>`:''}
       <span class="te-blka"><button onclick="moveBlock('${t.codice}','${b.id}',-1)" ${i===0?'disabled':''} aria-label="Su"><i class="ti ti-chevron-up"></i></button>
         <button onclick="moveBlock('${t.codice}','${b.id}',1)" ${i===n-1?'disabled':''} aria-label="Giù"><i class="ti ti-chevron-down"></i></button>
         <button onclick="editBlockOrario('${b.id}')" aria-label="Orario/nota"><i class="ti ti-clock"></i></button>
@@ -2484,8 +2501,41 @@ async function delTurnoFull(code){const t=TRN[code];if(!confirm('Eliminare il tu
   await db.from('assegnazioni').delete().eq('turno_codice',code);
   if(!await save(db.from('turni').delete().eq('codice',code),'eliminare il turno'))return;
   if(S.edTurno===code)S.edTurno=null;reloadTurni();}
-async function addBlockToTurno(code){const nome=(prompt('Nome del blocco (es. APERTURA)')||'').trim();if(!nome)return;
+function addBlockToTurno(code){S.blockPick=code;S.blockPickQ='';render();}
+function closeBlockPick(){S.blockPick=null;S.blockPickQ='';render();}
+function setBlockPickQ(v){S.blockPickQ=v;const l=document.getElementById('bpList');if(l)l.innerHTML=blockPickRows();}
+function blockPickRows(){
+  const code=S.blockPick;if(!code)return '';const t=TRN[code];
+  const used=new Set((t.blocks||[]).map(b=>String(b.blocco_id)));
+  const q=(S.blockPickQ||'').trim().toLowerCase();
+  const list=Object.values(BLK).filter(b=>!used.has(String(b.id))).filter(b=>!q||(b.nome||'').toLowerCase().includes(q))
+    .sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','it'));
+  if(!list.length)return '<div class="bp-none">Nessun blocco da riusare'+(q?' con questo nome':'')+'.</div>';
+  return list.map(b=>{const n=BLKUSE[b.id]||0,vc=(b.voci||[]).length;
+    return `<button class="bp-row" onclick="attachExistingBlock('${code}','${b.id}')">
+      <span class="bp-nm">${esc(b.nome)}</span>
+      <span class="bp-meta">${vc} voc${vc===1?'e':'i'}${n>0?' · in '+n+' checklist':''}</span></button>`;}).join('');
+}
+function blockPickHtml(){
+  if(!S.blockPick)return '';const t=TRN[S.blockPick];if(!t)return '';
+  return `<div class="bp-ov" onclick="if(event.target===this)closeBlockPick()">
+    <div class="bp-card">
+      <div class="bp-h"><b>Aggiungi un blocco</b><button class="bp-x" onclick="closeBlockPick()" aria-label="Chiudi"><i class="ti ti-x"></i></button></div>
+      <div class="bp-sub">a «${esc(t.disp||t.codice)}»</div>
+      <button class="bp-new" onclick="createAndAttachBlock('${t.codice}')"><i class="ti ti-plus"></i> Crea un blocco nuovo</button>
+      <div class="bp-lbl">oppure riusa un blocco che esiste già</div>
+      <input class="bp-srch" placeholder="Cerca un blocco…" value="${esc(S.blockPickQ||'')}" oninput="setBlockPickQ(this.value)">
+      <div class="bp-list" id="bpList">${blockPickRows()}</div>
+    </div></div>`;
+}
+async function attachExistingBlock(code,bid){const t=TRN[code];if(!t)return;
+  if((t.blocks||[]).some(b=>String(b.blocco_id)===String(bid)))return;
+  const sort=((t.blocks&&t.blocks.length)?t.blocks.reduce((m,b)=>Math.max(m,b.sort||0),0):0)+1;
+  S.blockPick=null;S.blockPickQ='';
+  await save(db.from('turno_blocchi').insert({turno_codice:code,blocco_id:bid,sort}),'aggiungere il blocco');reloadTurni();}
+async function createAndAttachBlock(code){const nome=(prompt('Nome del blocco nuovo (es. APERTURA)')||'').trim();if(!nome)return;
   const t=TRN[code],bid='b'+Date.now();
+  S.blockPick=null;S.blockPickQ='';
   if(!await save(db.from('blocchi').insert({id:bid,nome,reparto:(t&&t.ruolo)||'',sort:0}),'creare il blocco'))return;
   const sort=((t&&t.blocks.length)?t.blocks.reduce((m,b)=>Math.max(m,b.sort||0),0):0)+1;
   await save(db.from('turno_blocchi').insert({turno_codice:code,blocco_id:bid,sort}),'aggiungere il blocco');reloadTurni();}
@@ -3386,7 +3436,7 @@ function render(){
     <button onclick="location.reload()" style="margin-top:16px;height:40px;padding:0 20px;border:0.5px solid var(--line);background:var(--card);border-radius:9px;color:var(--tx);font:inherit;font-size:13.5px;cursor:pointer">Riprova</button></div>`;return;}
   if(S.screen==='home'){app.innerHTML=homeView()+pushPromptHtml()+msgInfoHtml()+updBar();return;}
   const _vy=(document.querySelector('.vw-body')||{}).scrollTop||0;
-  app.innerHTML=(S.screen==='login'?loginView():appView())+viewerHtml()+logHtml()+accessHtml()+pushPromptHtml()+msgInfoHtml()+updBar()+expHtml();
+  app.innerHTML=(S.screen==='login'?loginView():appView())+viewerHtml()+logHtml()+accessHtml()+blockPickHtml()+pushPromptHtml()+msgInfoHtml()+updBar()+expHtml();
   if(S.viewer&&_vy){const vb=document.querySelector('.vw-body');if(vb)vb.scrollTop=_vy;
     requestAnimationFrame(()=>{const v2=document.querySelector('.vw-body');if(v2)v2.scrollTop=_vy;});}
   if(S.screen==='app'&&S.tab==='bacheca'){requestAnimationFrame(()=>{const pn=document.querySelector('.pane');if(!pn)return;
