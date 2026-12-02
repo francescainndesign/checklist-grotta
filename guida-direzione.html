@@ -213,11 +213,13 @@ svg{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-l
     <p>In alto l'interruttore <span class="ui">Sala</span> / <span class="ui">Cucina</span> / <span class="ui">Ordini</span> cambia settore, e il campo di ricerca trova un turno per codice, reparto o giorni.</p>
     <ul class="plain">
       <li>Un turno è fatto di <b>blocchi</b> (per esempio Apertura, Chiusura) e ogni blocco contiene le <b>voci</b> da spuntare.</li>
-      <li>Le voci di un blocco valgono per <b>tutti</b> i turni che usano quel blocco.</li>
-      <li>Puoi aggiungere <b>voci extra</b> valide solo per un turno specifico.</li>
+      <li>I blocchi sono <b>condivisi</b>: lo stesso blocco può stare in più turni. Modificare, aggiungere o togliere una sua voce vale per <b>tutti</b> i turni che lo usano. Così aggiorni una cosa una volta sola, non turno per turno.</li>
+      <li><span class="ui">Aggiungi blocco</span> apre una scelta: <b>riusa un blocco che esiste già</b> (per condividerne le voci) oppure <b>creane uno nuovo</b>. Sul blocco usato in più turni compare l'etichetta <span class="ui">in N checklist</span>, per ricordarti che le modifiche valgono ovunque.</li>
+      <li>Le <b>voci extra</b> valgono solo per il turno dove le aggiungi: servono per le differenze di un singolo turno, senza toccare il blocco condiviso.</li>
+      <li>Con l'icona orologio su un blocco imposti <b>orario e nota</b> validi solo per quel turno.</li>
       <li>Per ogni turno imposti nome, orario, giorni e colore.</li>
     </ul>
-    <div class="callout note"><svg class="ci" viewBox="0 0 24 24"><use href="#i-info"/></svg><div>Eliminare una voce da un blocco la toglie da tutti i turni che usano quel blocco.</div></div>
+    <div class="callout note"><svg class="ci" viewBox="0 0 24 24"><use href="#i-info"/></svg><div>Eliminare una voce da un blocco la toglie da tutti i turni che usano quel blocco. Se una modifica deve valere solo per un turno, usa le voci extra.</div></div>
   </section>
 
   <section class="sec" id="giorni">
