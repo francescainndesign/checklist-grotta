@@ -223,6 +223,10 @@
   .adm-back{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;color:var(--acc);background:none;border:none;cursor:pointer;padding:12px 16px 4px}
   .te-wrap{padding:4px 16px 24px;max-width:760px;margin:0 auto}
   .te-newt{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13.5px;font-weight:600;border:none;background:var(--acc);color:#fff;border-radius:10px;padding:10px 16px;cursor:pointer;margin:8px 0}
+  .te-ttools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .te-expt{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13.5px;font-weight:600;border:0.5px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 16px;cursor:pointer;margin:8px 0}
+  .te-expt:disabled{opacity:.6;cursor:default}
+  .te-expt .ti-loader-2{animation:spin 1s linear infinite}
   .te-note{display:flex;gap:8px;font-size:12px;color:var(--tx-2);background:var(--acc-bg);border-radius:10px;padding:10px 12px;margin-bottom:14px;line-height:1.4}
   .te-note i{color:#1e4fb0;flex:0 0 auto;margin-top:1px}
   .te-card{border:0.5px solid var(--line);background:var(--card);border-radius:12px;margin-bottom:10px;overflow:hidden}
@@ -983,7 +987,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v107';
+const APP_VERSION='v108';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={},BLKUSE={};
 let REPORTS=[];
@@ -2454,9 +2458,11 @@ function turnoMetaEditor(t){
 function turniEditorPane(){
   const sw=settoreSwitch();
   const newBtn=`<button class="te-newt" onclick="newTurno()"><i class="ti ti-plus"></i> Nuovo turno</button>`;
+  const expBtn=`<button class="te-expt" onclick="exportChecklistsPdf(this)"><i class="ti ti-file-text"></i> Esporta PDF</button>`;
+  const tools=`<div class="te-ttools">${newBtn}${expBtn}</div>`;
   if(!turnoList().length)
-    return `${sw}<div class="te-wrap">${newBtn}<div class="empty"><i class="ti ti-clipboard-off"></i><b>Nessun turno in ${settLabel(S.settore)}</b>Crea il primo turno qui sopra.</div></div>`;
-  return `${sw}<div class="te-wrap">${newBtn}
+    return `${sw}<div class="te-wrap">${tools}<div class="empty"><i class="ti ti-clipboard-off"></i><b>Nessun turno in ${settLabel(S.settore)}</b>Crea il primo turno qui sopra.</div></div>`;
+  return `${sw}<div class="te-wrap">${tools}
     <div class="te-note"><i class="ti ti-info-circle"></i> I blocchi sono condivisi: modificare le voci di un blocco le cambia in ogni turno che lo usa. Le differenze di un singolo turno vanno nelle «voci extra».</div>
     <div style="margin-bottom:14px"><input class="gsrch" id="tq" placeholder="Cerca un turno…" value="${esc(S.tq||'')}" oninput="setTQ(this.value)"></div>
     <div id="teList">${turnoCardsHtml()}</div></div>`;
@@ -3247,6 +3253,90 @@ async function ensureFolder(name,parentId,settore){
   const ins=await db.from('folders').insert({id,name,sort:FOLDERS.length+1,parent_id:parentId||null,settore:settore||'condivisa'}).select().single();
   if(ins.error)throw ins.error;
   FOLDERS.push(ins.data);return ins.data;
+}
+async function buildChecklistPdf(){
+  await loadPdfLib();
+  if(!window.REPORT_FONTS){await loadScript('./report-font.js');}
+  const JS=window.jspdf&&window.jspdf.jsPDF;if(!JS)throw new Error('libreria PDF non caricata');
+  const [tu,tb,tx]=await Promise.all([
+    db.from('turni').select('*'),
+    db.from('turno_blocchi').select('*').order('sort'),
+    db.from('turno_voci_extra').select('*').order('sort')]);
+  for(const rr of [tu,tb,tx])if(rr.error)throw rr.error;
+  const exMap={};(tx.data||[]).forEach(x=>{(exMap[x.turno_codice+'|'+x.blocco_id]=exMap[x.turno_codice+'|'+x.blocco_id]||[]).push(x);});
+  Object.values(exMap).forEach(a=>a.sort((p,q)=>(p.sort||0)-(q.sort||0)));
+  const tbT={};(tb.data||[]).forEach(r=>{(tbT[r.turno_codice]=tbT[r.turno_codice]||[]).push(r);});
+  Object.values(tbT).forEach(a=>a.sort((p,q)=>(p.sort||0)-(q.sort||0)));
+  const SORD={sala:0,cucina:1,ordini:2};
+  const turni=(tu.data||[]).slice().sort((a,b)=>((SORD[a.settore]??9)-(SORD[b.settore]??9))||((a.sort||0)-(b.sort||0)));
+  const doc=new JS({unit:'pt',format:'a4'});
+  const F=window.REPORT_FONTS;
+  doc.addFileToVFS('I.ttf',F.inter400);doc.addFont('I.ttf','Inter','normal');
+  doc.addFileToVFS('Ib.ttf',F.inter600);doc.addFont('Ib.ttf','Inter','bold');
+  doc.addFileToVFS('G.ttf',F.sg600);doc.addFont('G.ttf','Grotesk','normal');
+  doc.addFileToVFS('Gb.ttf',F.sg700);doc.addFont('Gb.ttf','Grotesk','bold');
+  const W=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),M=42,maxw=W-M*2;
+  const C={dark:[24,33,46],gold:[181,138,70],txt:[32,39,50],mut:[130,138,150],line:[228,231,237]};
+  const sf=c=>doc.setFillColor(c[0],c[1],c[2]),st=c=>doc.setTextColor(c[0],c[1],c[2]),sd=c=>doc.setDrawColor(c[0],c[1],c[2]);
+  const I=(sv,sz)=>{doc.setFont('Inter',sv);doc.setFontSize(sz);},Gf=(sv,sz)=>{doc.setFont('Grotesk',sv);doc.setFontSize(sz);};
+  const SL={sala:'Sala',cucina:'Cucina',ordini:'Ordini'};
+  let y=0;
+  const need=h=>{if(y+h>PH-38){doc.addPage();y=48;}};
+  st(C.gold);I('bold',8);doc.text('GROTTA MARCELLO',M,34,{charSpace:2});
+  st(C.txt);Gf('bold',20);doc.text('Tutte le checklist',M,57);
+  const today=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+  I('normal',9.5);st(C.mut);doc.text('Generato il '+today,W-M,36,{align:'right'});
+  y=80;sd(C.line);doc.setLineWidth(.8);doc.line(M,y,W-M,y);y+=24;
+  let curSett=null;
+  turni.forEach(t=>{
+    const sett=t.settore||'sala';
+    if(sett!==curSett){curSett=sett;need(42);
+      sf(C.dark);doc.roundedRect(M,y-13,maxw,23,5,5,'F');
+      st([255,255,255]);Gf('bold',12);doc.text((SL[sett]||sett).toUpperCase(),M+11,y+3,{charSpace:1});
+      y+=30;}
+    need(32);
+    st(C.txt);Gf('bold',12.5);const cd=String(t.code_disp||t.codice);doc.text(cd,M,y);const cdw=doc.getTextWidth(cd);
+    const meta=[t.giorni_label,t.orario].filter(Boolean).join('  ·  ');
+    if(meta){I('normal',9);st(C.mut);doc.text(meta,M+cdw+14,y);}
+    y+=7;sd(C.line);doc.setLineWidth(.5);doc.line(M,y,W-M,y);y+=16;
+    const blocks=tbT[t.codice]||[];
+    if(!blocks.length){I('normal',9);st(C.mut);doc.text('(nessun blocco)',M+4,y);y+=18;}
+    blocks.forEach(b=>{
+      const blk=BLK[b.blocco_id]||{nome:'(blocco eliminato)',voci:[]};
+      need(24);
+      Gf('bold',10.5);st(C.txt);const bn=String(blk.nome||'(blocco)');doc.text(bn,M+4,y);const bnw=doc.getTextWidth(bn);
+      const bm=[b.orario,b.nota].filter(Boolean).join('  ·  ');
+      if(bm){I('normal',8.3);st(C.mut);doc.text(bm,M+4+bnw+14,y);}
+      y+=14;
+      const voci=(blk.voci||[]).slice().sort((p,q)=>(p.sort||0)-(q.sort||0)).map(v=>({testo:v.testo,tipo:v.tipo,ex:false}));
+      const exv=(exMap[t.codice+'|'+b.blocco_id]||[]).map(v=>({testo:v.testo,tipo:v.tipo,ex:true}));
+      const all=voci.concat(exv);
+      if(!all.length){I('normal',8.6);st(C.mut);doc.text('—',M+18,y);y+=14;}
+      all.forEach(v=>{
+        const isNota=v.tipo==='nota';
+        const lines=doc.splitTextToSize(String(v.testo||''),maxw-30);
+        need(lines.length*11.5+5);
+        if(isNota){I('bold',9);st(C.gold);doc.text('»',M+16,y);}
+        else{sd(C.mut);doc.setLineWidth(.7);doc.rect(M+15,y-7.5,8.5,8.5);}
+        I('normal',9.2);st(isNota?C.mut:C.txt);
+        lines.forEach((ln,i)=>doc.text(ln,M+30,y+i*11.5));
+        if(v.ex){const lw=doc.getTextWidth(lines[lines.length-1]);I('bold',6.8);st(C.gold);doc.text('EXTRA',M+30+lw+8,y+(lines.length-1)*11.5,{charSpace:.5});}
+        y+=lines.length*11.5+5;
+      });
+      y+=7;
+    });
+    y+=12;
+  });
+  const pc=doc.internal.getNumberOfPages();for(let i=1;i<=pc;i++){doc.setPage(i);st(C.mut);I('normal',7.5);doc.text('Grotta Marcello · Checklist',M,PH-22);doc.text(i+'/'+pc,W-M,PH-22,{align:'right'});}
+  return doc.output('blob');
+}
+async function exportChecklistsPdf(btn){
+  const o=btn?btn.innerHTML:'';
+  try{if(btn){btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2"></i> Genero il PDF…';}
+    const blob=await buildChecklistPdf();
+    dlBlob(blob,'Checklist Grotta - '+serviceDate()+'.pdf');
+  }catch(e){alert('Non riesco a generare il PDF: '+(e&&e.message||e));}
+  finally{if(btn){btn.disabled=false;btn.innerHTML=o;}}
 }
 async function buildReportPdf(r){
   await loadPdfLib();
