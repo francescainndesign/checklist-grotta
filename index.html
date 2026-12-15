@@ -987,7 +987,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v108';
+const APP_VERSION='v109';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={},BLKUSE={};
 let REPORTS=[];
@@ -1436,8 +1436,9 @@ function go(t){S.tab=t;S.editing=null;S.moveOpen=null;if(t==='utenti')S.adminTab
   if(t==='archivio'){S.folder=null;S.fq='';S.fext='all';}
   if(t==='check'&&!S.user.areas.includes(S.area))S.area=S.user.areas[0]||S.area;
   if(t==='check'){S.turnoManage=false;S.turnoView=null;}
+  if(t==='bacheca'){S.justRead=[];S._chatToBottom=true;S._chatStick=true;S._paneY=null;}
   render();
-  if(t==='bacheca'){S.justRead=[];S._chatToBottom=true;markRead(S.room);}}
+  if(t==='bacheca')markRead(S.room);}
 const pctColor=p=>p>=1?'#1d8a63':p>=.34?'#b5730f':'#c0392b';
 const iniFor=nm=>{const u=USERS.find(x=>x.nm===nm);return u?{ini:u.ini,c:u.c}:{ini:(nm||'?').slice(0,2).toUpperCase(),c:PALETTE[0]};};
 function hdr(role,title,meta,extra,act){return `<div class="hd"><div class="hd-top">
@@ -3530,12 +3531,17 @@ function render(){
   if(S.viewer&&_vy){const vb=document.querySelector('.vw-body');if(vb)vb.scrollTop=_vy;
     requestAnimationFrame(()=>{const v2=document.querySelector('.vw-body');if(v2)v2.scrollTop=_vy;});}
   if(S.screen==='app'&&S.tab==='bacheca'){requestAnimationFrame(()=>{const pn=document.querySelector('.pane');if(!pn)return;
-    if(S._chatToBottom||S._chatStick!==false){pn.scrollTop=pn.scrollHeight;S._chatToBottom=false;}
+    const toBottom=()=>(S._chatToBottom||S._chatStick!==false);
+    if(toBottom()){pn.scrollTop=pn.scrollHeight;
+      pn.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(toBottom())pn.scrollTop=pn.scrollHeight;},{once:true});});
+      setTimeout(()=>{if(toBottom())pn.scrollTop=pn.scrollHeight;S._chatToBottom=false;},150);}
     else if(S._paneY!=null){pn.scrollTop=S._paneY;}});}
 }
 function renderKeepScroll(){
+  const onChatBottom=(S.tab==='bacheca')&&(S._chatToBottom||S._chatStick!==false);
   const y=(document.querySelector('.pane')||{}).scrollTop||0;
   render();
+  if(onChatBottom)return;   // la chat è ancorata al fondo: non riportarla alla vecchia posizione
   const p=document.querySelector('.pane');if(p)p.scrollTop=y;
   requestAnimationFrame(()=>{const q=document.querySelector('.pane');if(q)q.scrollTop=y;});
 }
