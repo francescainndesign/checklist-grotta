@@ -987,7 +987,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v110';
+const APP_VERSION='v111';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={},BLKUSE={};
 let REPORTS=[];
@@ -997,7 +997,7 @@ let S={screen:'load',pin:'',user:null,tab:'check',area:null,phase:null,err:'',
   composeTags:[],composePriv:false,editTags:[],tagOpen:false,chatSearch:'',chatMenu:false,chatSearchOpen:false,replyTo:null,msgMenu:null,_paneY:null,_chatStick:true,_chatToBottom:true,_newMsgs:0,_newMention:false,editing:null,ctrlDate:null,fq:'',fext:'all',uploading:false,adminTab:'home',csvImport:null,csvBusy:false,asgMode:'',
   pendingFiles:[],pendFolder:null,pendVis:'room',pickMode:'library',sending:false,folder:null,
   accessFor:null,accVis:'all',accU:[],accR:[],accRm:[],pendUploadFiles:null,
-  edArea:null,edPhase:null,moveOpen:null,moveArea:null,movePhase:null,
+  edArea:null,edPhase:null,moveOpen:null,moveArea:null,movePhase:null,moveFile:null,moveFileQ:'',
   viewer:null,viewerState:'idle',viewerPages:[],viewerErr:'',logFor:null,
   draft:{},justRead:[],checking:false,planWeek:null,resetPinFor:null,pinMsg:'',reportEdit:null,reportDraft:null,reportBusy:false};
 const $=id=>document.getElementById(id);
@@ -1438,7 +1438,7 @@ function appView(){
     <div class="main">${c}</div></div>
     <div class="tabs">${tabs}</div>`;
 }
-function go(t){S.tab=t;S.editing=null;S.moveOpen=null;if(t==='utenti')S.adminTab='home';
+function go(t){S.tab=t;S.editing=null;S.moveOpen=null;S.moveFile=null;if(t==='utenti')S.adminTab='home';
   if(t==='archivio'){S.folder=null;S.fq='';S.fext='all';}
   if(t==='check'&&!S.user.areas.includes(S.area))S.area=S.user.areas[0]||S.area;
   if(t==='check'){S.turnoManage=false;S.turnoView=null;}
@@ -2055,6 +2055,7 @@ function fileRow(f){
         ${priv?' · <i class="ti ti-lock" style="font-size:11px;vertical-align:-1px"></i> riservato':''}</div></div>
     <div class="facts"><button class="fdl" onclick="openFile('${f.id}')" aria-label="Apri"><i class="ti ti-eye"></i></button>
     ${adm?`<button class="fdl" onclick="renameFile('${f.id}')" aria-label="Rinomina"><i class="ti ti-pencil"></i></button>
+      <button class="fdl" onclick="openMoveFile('${f.id}')" aria-label="Sposta in un'altra cartella"><i class="ti ti-folder-share"></i></button>
       <button class="fdl" onclick="openAccess('${f.id}')" aria-label="Chi può vederlo"><i class="ti ti-user-cog"></i></button>
       <button class="fdl" onclick="showLog('${f.id}')" aria-label="Chi l'ha aperto"><i class="ti ti-history"></i></button>
       <button class="fdl" onclick="dlFile('${f.path}','${esc(f.name)}')" aria-label="Scarica"><i class="ti ti-download"></i></button>
@@ -2064,6 +2065,33 @@ function fileRow(f){
 async function renameFile(id){const f=FILES.find(x=>x.id===id);if(!f)return;
   const v=prompt('Nome del documento',f.name||'');if(v===null)return;const nm=v.trim();if(!nm)return;
   await save(db.from('files').update({name:nm}).eq('id',id),'rinominare il documento');
+  await loadFiles();renderKeepScroll();}
+function openMoveFile(id){S.moveFile=id;S.moveFileQ='';render();}
+function closeMoveFile(){S.moveFile=null;S.moveFileQ='';render();}
+function setMoveFileQ(v){S.moveFileQ=v;const l=document.getElementById('mfList');if(l)l.innerHTML=moveFileRows();}
+function moveFileRows(){
+  const f=FILES.find(x=>x.id===S.moveFile);if(!f)return '';
+  const q=(S.moveFileQ||'').trim().toLowerCase();
+  const list=foldersOrdered().filter(o=>!q||(o.label||'').toLowerCase().includes(q));
+  if(!list.length)return '<div class="bp-none">Nessuna cartella'+(q?' con questo nome':'')+'.</div>';
+  return list.map(o=>{const cur=f.folder===o.f.id,n=FILES.filter(x=>x.folder===o.f.id).length;
+    return `<button class="bp-row" ${cur?'disabled style="opacity:.55"':''} onclick="${cur?'':`moveFileTo('${o.f.id}')`}">
+      <span class="bp-nm"><i class="ti ti-folder" style="font-size:13px;vertical-align:-1px"></i> ${esc(o.label)}</span>
+      <span class="bp-meta">${cur?'cartella attuale':n+' file'}</span></button>`;}).join('');
+}
+function moveFileHtml(){
+  if(!S.moveFile)return '';const f=FILES.find(x=>x.id===S.moveFile);if(!f)return '';
+  return `<div class="bp-ov" onclick="if(event.target===this)closeMoveFile()">
+    <div class="bp-card">
+      <div class="bp-h"><b>Sposta il documento</b><button class="bp-x" onclick="closeMoveFile()" aria-label="Chiudi"><i class="ti ti-x"></i></button></div>
+      <div class="bp-sub">«${esc(f.name)}»${f.folder?' · ora in '+esc(fnOf(f.folder)):''}</div>
+      <input class="bp-srch" placeholder="Cerca una cartella…" value="${esc(S.moveFileQ||'')}" oninput="setMoveFileQ(this.value)">
+      <div class="bp-list" id="mfList">${moveFileRows()}</div>
+    </div></div>`;
+}
+async function moveFileTo(folderId){const id=S.moveFile;const f=FILES.find(x=>x.id===id);if(!f||f.folder===folderId){closeMoveFile();return;}
+  f.folder=folderId;S.moveFile=null;S.moveFileQ='';render();
+  await save(db.from('files').update({folder_id:folderId}).eq('id',id),'spostare il documento');
   await loadFiles();renderKeepScroll();}
 function setFext(k){S.fext=k;render();}
 function pickFiles(){
@@ -3548,7 +3576,7 @@ function render(){
     <button onclick="location.reload()" style="margin-top:16px;height:40px;padding:0 20px;border:0.5px solid var(--line);background:var(--card);border-radius:9px;color:var(--tx);font:inherit;font-size:13.5px;cursor:pointer">Riprova</button></div>`;return;}
   if(S.screen==='home'){app.innerHTML=homeView()+pushPromptHtml()+msgInfoHtml()+updBar();return;}
   const _vy=(document.querySelector('.vw-body')||{}).scrollTop||0;
-  app.innerHTML=(S.screen==='login'?loginView():appView())+viewerHtml()+logHtml()+accessHtml()+blockPickHtml()+pushPromptHtml()+msgInfoHtml()+updBar()+expHtml();
+  app.innerHTML=(S.screen==='login'?loginView():appView())+viewerHtml()+logHtml()+accessHtml()+blockPickHtml()+moveFileHtml()+pushPromptHtml()+msgInfoHtml()+updBar()+expHtml();
   if(S.viewer&&_vy){const vb=document.querySelector('.vw-body');if(vb)vb.scrollTop=_vy;
     requestAnimationFrame(()=>{const v2=document.querySelector('.vw-body');if(v2)v2.scrollTop=_vy;});}
   if(S.screen==='app'&&S.tab==='bacheca'){requestAnimationFrame(()=>{const pn=document.querySelector('.pane');if(!pn)return;
