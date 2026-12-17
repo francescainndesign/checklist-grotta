@@ -987,7 +987,7 @@
 <script>
 let db=null,AREAS={},USERS=[],MSGS=[],CHECKS=[],ROOMS=[],RMEM=[],FILES=[],FOLDERS=[],ROLES=[],SET={},PHASES=[],READS=[],SDAYS={};
 let REACTIONS=[];
-const APP_VERSION='v109';
+const APP_VERSION='v110';
 const verNum=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
 let BLK={},TRN={},ASG={},SPU={},BLKUSE={};
 let REPORTS=[];
@@ -1019,7 +1019,11 @@ const can=p=>S.user&&effPowers(S.user).includes(p);
 // quante persone hanno davvero il potere di amministrare: serve a non chiudersi fuori
 const adminsWith=p=>USERS.filter(u=>effPowers(u).includes(p)).length;
 const venue=()=>SET.venue_name||'Grotta Marcello';
-const checklistsOff=()=>SET.checklist_off==='1';
+const ALL_SETTORI=['sala','cucina','ordini'];
+const offSettori=()=>{if(SET.checklist_off==='1')return ALL_SETTORI.slice();const v=SET.checklist_off_settori||'';return v?v.split(',').map(s=>s.trim()).filter(Boolean):[];};
+const checklistOffFor=s=>offSettori().includes(s||'sala');
+const anySettoreOn=()=>ALL_SETTORI.some(s=>!checklistOffFor(s));
+const checklistsOff=()=>offSettori().length>=ALL_SETTORI.length;
 const phaseIds=()=>PHASES.map(p=>p.id);
 const phaseName=id=>(PHASES.find(p=>p.id===id)||{name:id}).name;
 // fasi che hanno almeno una voce in quest'area (per non mostrare schede vuote allo staff)
@@ -1381,9 +1385,11 @@ function logout(){clearDevicePin();S.screen='login';S.user=null;S.pin='';S.err='
   READS=[];S.justRead=[];S.draft={};render();}
 
 /* ---------- shell ---------- */
-function tabsFor(u){const off=checklistsOff();const p=effPowers(u);const nock=(u.powers||[]).includes('no_check');const t=['bacheca'];
-  if(!off&&!nock)t.push('check');
-  if(!off&&!nock&&p.includes('controllo'))t.push('controllo');
+function tabsFor(u){const p=effPowers(u);const nock=(u.powers||[]).includes('no_check');const t=['bacheca'];
+  const ctrl=p.includes('controllo');
+  const canCheck=!nock&&(ctrl?anySettoreOn():!checklistOffFor(u.settore));
+  if(canCheck)t.push('check');
+  if(canCheck&&ctrl)t.push('controllo');
   t.push('archivio');
   if(p.includes('utenti'))t.push('utenti');if(p.includes('report'))t.push('report');t.push('profilo');return t;}
 const ICO={check:['ti-checklist','Checklist'],bacheca:['ti-message-circle','Chat'],archivio:['ti-folder','Archivio'],
@@ -1458,8 +1464,8 @@ const turnoLabel=code=>{const t=TRN[code];if(!t)return code;const d=t.disp||code
 const SETTORI=[['sala','Sala'],['cucina','Cucina'],['ordini','Ordini']];
 const settLabel=x=>({sala:'Sala',cucina:'Cucina',ordini:'Ordini'}[x]||x||'Sala');
 const canBothSettori=()=>can('controllo')||can('bacheca_admin');
-function settoreSwitch(){if(!canBothSettori())return '';const a=S.settore||'sala';
-  return `<div class="setsw">${SETTORI.map(([k,l])=>`<button class="${a===k?'on':''}" onclick="setSettore('${k}')">${l}</button>`).join('')}</div>`;}
+function settoreSwitch(){if(!canBothSettori())return '';const act=SETTORI.filter(([k])=>!checklistOffFor(k));if(!act.length)return '';const a=S.settore||'sala';
+  return `<div class="setsw">${act.map(([k,l])=>`<button class="${a===k?'on':''}" onclick="setSettore('${k}')">${l}</button>`).join('')}</div>`;}
 async function setSettore(x){if((S.settore||'sala')===x)return;S.settore=x;S.turnoView=null;S.ctrlTurno=null;S.turnoPick=false;
   try{await loadTurni();await loadSpunte();}catch(e){BLK={};TRN={};}
   render();}
@@ -1480,6 +1486,9 @@ function turnoProg(code){const ls=turnoLines(code).filter(x=>x.type==='line');
   let d=0;ls.forEach(x=>{if(SPU[code+'|'+x.id])d++;});return{d,tot:ls.length};}
 function checkView(){
   const u=S.user,sd=serviceDate();
+  if(checklistOffFor(S.settore)){const on=ALL_SETTORI.find(s=>!checklistOffFor(s));
+    return hdr('<i class="ti ti-player-pause"></i>Checklist',settLabel(S.settore)+' in pausa','')
+      +`<div class="pane"><div class="tbar">${settoreSwitch()}</div><div class="empty"><i class="ti ti-player-pause"></i><b>${settLabel(S.settore)}: checklist in pausa</b>${on?'Scegli un reparto attivo qui sopra.':'Riattiva un reparto da Gestione.'}</div></div>`;}
   if(!turnoList().length)return hdr('<i class="ti ti-clipboard-check"></i>Checklist','Turni non caricati',
       'Mancano i contenuti delle checklist a turni.')
     +`<div class="pane"><div class="empty"><i class="ti ti-database-off"></i><b>Dati turni assenti</b>
@@ -2974,14 +2983,15 @@ async function setDayMode(ds,mode){
 
 /* ---------- LOCALE ---------- */
 function localePane(){
-  const off=checklistsOff();
-  const pausa=`<div class="pausebox ${off?'off':''}">
-    <div class="pinfo"><div class="pt"><i class="ti ti-${off?'player-pause':'checklist'}"></i> Checklist ${off?'in pausa':'attive'}</div>
-      <div class="ps">${off?'Lo staff vede solo Bacheca e Archivio. Le checklist e il loro contenuto restano salvati.':'Lo staff vede le checklist e le comunicazioni.'}</div></div>
-    <button class="pausebtn ${off?'on':''}" onclick="toggleChecklists(${off?'false':'true'})">${off?'Riattiva le checklist':'Metti in pausa'}</button>
-  </div>`;
+  const rowsOff=SETTORI.map(([k,l])=>{const o=checklistOffFor(k);
+    return `<div class="pausebox ${o?'off':''}">
+      <div class="pinfo"><div class="pt"><i class="ti ti-${o?'player-pause':'checklist'}"></i> ${l} · checklist ${o?'in pausa':'attive'}</div>
+        <div class="ps">${o?'Lo staff di '+l+' vede solo Chat e Archivio.':'Lo staff di '+l+' vede le checklist.'}</div></div>
+      <button class="pausebtn ${o?'on':''}" onclick="toggleSettore('${k}',${o?'false':'true'})">${o?'Riattiva':'Metti in pausa'}</button>
+    </div>`;}).join('');
+  const pausa=`<div class="hintbox" style="margin:0 0 10px"><i class="ti ti-info-circle"></i><span>Accendi o spegni le checklist per singolo reparto. Un reparto in pausa: il suo staff vede solo Chat e Archivio, i contenuti restano salvati.</span></div>${rowsOff}`;
   return `<div class="u-add-form" style="max-width:560px">
-    <div class="u-lbl" style="margin-top:0">Sezione checklist</div>${pausa}
+    <div class="u-lbl" style="margin-top:0">Checklist per reparto</div>${pausa}
     <div class="u-lbl">Nome del locale</div>
     <div class="ff-row"><input id="setName" value="${esc(venue())}" placeholder="Nome del locale"></div>
     <div class="u-lbl">A che ora inizia una nuova giornata di servizio</div>
@@ -3004,6 +3014,17 @@ async function toggleChecklists(disable){
   if(disable&&(S.tab==='check'||S.tab==='controllo'))S.tab='bacheca';
   render();
   await save(db.from('settings').upsert({key:'checklist_off',value:disable?'1':'0'},{onConflict:'key'}),'aggiornare lo stato delle checklist');
+}
+async function toggleSettore(settore,off){
+  const cur=new Set(offSettori());
+  if(SET.checklist_off==='1'){SET.checklist_off='0';
+    await save(db.from('settings').upsert({key:'checklist_off',value:'0'},{onConflict:'key'}),'aggiornare lo stato delle checklist');}
+  if(off)cur.add(settore);else cur.delete(settore);
+  const val=ALL_SETTORI.filter(s=>cur.has(s)).join(',');
+  SET.checklist_off_settori=val;
+  if(off&&(S.settore||'sala')===settore&&(S.tab==='check'||S.tab==='controllo'))S.tab='bacheca';
+  render();
+  await save(db.from('settings').upsert({key:'checklist_off_settori',value:val},{onConflict:'key'}),'aggiornare lo stato delle checklist');
 }
 async function saveSettings(){
   const v=[['venue_name',$('setName').value.trim()||'Locale'],
